@@ -20,7 +20,17 @@ uniform vec4 ripple;
 #define t (stageTime+tide.x)
 #define liveView (tide.w>0.5)
 #define abyss (chapter<1.5)
-const vec3 sun=vec3(0,40,10.5);
+// Flight-only parameters. The offline renderer leaves helm.x at zero.
+uniform vec4 helm;       // enabled, boost, swim phase, camera height in water
+uniform vec4 eventFX;    // gate flash, velocity, first person, final celebration
+uniform vec4 hitWater;   // x, y, heading, seconds since crossing
+uniform vec4 beaconFX;
+uniform vec4 callFX;
+#define sailing (helm.x>0.5)
+#define sun (sailing ? vec3(eye.xy+vec2(0.,237.),67.) : vec3(0,40,10.5))
+vec3 cycleSpace(vec3 anchor,vec3 rangeBox){
+    return mod(anchor-eye+.5*rangeBox,rangeBox)-.5*rangeBox+eye;
+}
 const vec3 gold=vec3(1.,.48,.134);
 const vec3 ice=vec3(.165,.69,1.);
 const float PI=3.141592654;
@@ -75,12 +85,17 @@ vec3 whaleRot(vec3 u){
 vec3 cam(){return eye*vec3(1,1,mirror);}
 float glint(float a){return pow(sat(a),6.);}
 float contact(vec3 here){
+    if(sailing){
+        float u=length(here-callFX.xyz)-32.*callFX.w;
+        return exp(-.086*u*u)*(1.-smoothstep(.76,2.45,callFX.w));
+    }
     if(!liveView||echoPoint.w>3.6)return 0.;
     float r=distance(here,echoPoint.xyz);
     float d=r-echoPoint.w*7.5;
     return exp(-d*d*.56)*(1.-smoothstep(.6,3.6,echoPoint.w));
 }
 float blaze(){
+    if(sailing)return .18+.09*sin(t*.73)+.4*eventFX.x+.68*eventFX.w;
     if(liveView)return .24+.16*sin(t*.63)+.64*exp(-max(.0,echoPoint.w)*1.94);
     return .55*smoothstep(9.83,10.,t)*(1.-smoothstep(10.,10.82,t)) + .95*smoothstep(20.2,22.02,t)*(1.-.80*smoothstep(22.02,24.1,t));
 }

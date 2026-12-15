@@ -30,6 +30,23 @@ def lettering():
     path([(966,457),(1082,457)],1.6)
     star(1090,480,22)
     return im.resize((2048,1024),Image.Resampling.LANCZOS)
+def captions():
+    # Each label occupies the same space on a 16:9 frame.
+    labels=[('驾驶星鲸','P I L O T   T H E   W H A L E'),('呼唤同伴','C A L L   T H E   P O D'),
+            ('鲸眼视角','F I R S T   P E R S O N'),('穿越星门','C H A S E   T H E   G A T E S')]
+    out=Image.new('L',(1536,1728))
+    fonts='/System/Library/Fonts/Supplemental/'
+    chinese=ImageFont.truetype(fonts+'Songti.ttc',103,index=3)
+    english=ImageFont.truetype(fonts+'Baskerville.ttc',37)
+    for j,(title,small) in enumerate(labels):
+        tile=Image.new('L',(1536,432));d=ImageDraw.Draw(tile)
+        d.line((53,123,53,301),fill=160,width=3)
+        d.polygon([(53,106),(59,119),(53,132),(47,119)],fill=255)
+        for k,char in enumerate(title):
+            d.text((149+k*127,177),char,font=chinese,fill=255,anchor='mm')
+        d.text((103,275),small,font=english,fill=230,anchor='lm')
+        out.paste(tile.transpose(Image.Transpose.FLIP_TOP_BOTTOM),(0,j*432))
+    return out
 if __name__=='__main__':
     Path('build').mkdir(exist_ok=True)
     Path('build/lettering.raw').write_bytes(lettering().transpose(Image.Transpose.FLIP_TOP_BOTTOM).tobytes())

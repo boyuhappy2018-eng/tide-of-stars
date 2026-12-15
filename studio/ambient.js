@@ -208,10 +208,22 @@ function createAmbience() {
         nextGlass = t + ripple(t);
       }
     }
-    return {tick, sparkle};
+    const rush=gain(filter(color,'bandpass',680,.38),0);
+    wash.connect(rush);
+    function splash(){
+      const at=ctx.currentTime;
+      const wave=ctx.createBufferSource();wave.buffer=noise;
+      const sweep=filter(color,'lowpass',4300,.56);
+      sweep.frequency.exponentialRampToValueAtTime(180,at+.84);
+      const fx=gain(sweep,0);
+      fx.gain.linearRampToValueAtTime(.32,at+.061);
+      fx.gain.exponentialRampToValueAtTime(.0001,at+1.07);
+      wave.connect(fx);wave.start(at);wave.stop(at+1.1);
+    }
+    return {tick, sparkle, song, rush, splash};
   }
 
-  let ensemble;
+  let ensemble, windSpeed=0;
   function run() {
     if (!Audio || !active || muted) return;
     ++generation;
@@ -250,6 +262,21 @@ function createAmbience() {
       if (deep === !!underwater) return;
       deep = !!underwater;
       if (ensemble) depth();
+    },
+    wind(speed){
+      if(!ensemble||Math.abs(windSpeed-speed)<.045)return;
+      windSpeed=speed;glide(ensemble.rush.gain,speed*.12,.18);
+    },
+    splash(){if(active&&!muted&&ensemble)ensemble.splash()},
+    ring(finish){
+      if(!active||muted||!ensemble)return;
+      const notes=finish?[57,64,69,73,76,81,88]:[64,69,76];
+      notes.forEach((note,j)=>ensemble.sparkle(ctx.currentTime+.012+j*.085,note,.48*Math.sin(j*4),.052));
+    },
+    call() {
+      if (!active || muted || !ensemble) return;
+      const at=ctx.currentTime+.012;
+      nextCall=at+ensemble.song(at);
     },
     chime(fraction) {
       if (!active || muted || !ensemble) return;

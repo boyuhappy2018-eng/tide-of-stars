@@ -1,3 +1,4 @@
+uniform vec4 calf;
 in vec3 world;
 in vec3 norm;
 in vec3 local;
@@ -10,7 +11,7 @@ float flakes(vec3 p){
     return smoothstep(.79,.97,q)*exp(-dot(d,d)*29.);
 }
 void main(){
-    if(!abyss&&world.z<0.) discard;
+    if(!abyss&&world.z<0.&&(!sailing||mirror<0.)) discard;
     vec3 n=normalize(norm),v=normalize(cam()-world);
     if(dot(n,v)<0.)n=-n;
     float rim=1.-sat(dot(n,v));
@@ -79,6 +80,20 @@ void main(){
         float beat=contact(world);
         col+=mix(ice,gold,.42+.38*sin(6.*local.x))*(.15+sq(rim)+.45*float(m>=3))*beat;
         if(m==3||m==4||m==7)col*=1.+tide.y*.81+beat*4.;
+    }
+    if(sailing&&m<5){
+        float immersion=1.-smoothstep(-1.3,1.3,world.z);
+        float above=smoothstep(-2.,4.,eye.z);
+        col=mix(col,vec3(.007,.139,.21)+.37*col,immersion*above*.77);
+        col+=vec3(.011,.068,.09)*smoothstep(0.,3.,world.z)*(1.-above);
+        col+=vec3(.45,.89,1.)*exp(-sq(world.z/.19))*.88;
+        col+=ice*helm.y*(pow(rim,3.)*.74+float(m>=3));
+        if(mirror>0.&&eventFX.z<.5)col+=vec3(.015,.066,.11)*pow(sat(n.z),2.)*(.3+field(local*2.2));
+        if(m==0)col*=vec3(.85,.87,.97);
+    }
+    if(calf.w>.0){
+        col+=mix(vec3(.1,.33,.54),vec3(.49,.186,.051),step(.59,calf.w))*(sq(rim)+.21);
+        col=mix(col,vec3(.011,.055,.117),smoothstep(19.,81.,length(eye-world))*.74);
     }
     result=vec4(col,1.);
 }

@@ -16,7 +16,11 @@ float vertical(vec2 p){
     return z;
 }
 void main(){
+#ifdef BROWSER
+    vec2 grid=vec2(float(gl_VertexID/2)/511.,float(gl_InstanceID+gl_VertexID%2)/96.);
+#else
     vec2 grid=vec2(float(gl_VertexID/2)/1023.,float(gl_InstanceID+gl_VertexID%2)/190.);
+#endif
     vec2 p=vec2((grid.x*2.-1.)*145.,24.+grid.y*86.);
     float z=vertical(p);
     slope=normalize(vec3(vertical(p-vec2(.23,0))-vertical(p+vec2(.23,0)),vertical(p-vec2(0,.23))-vertical(p+vec2(0,.23)),.46));

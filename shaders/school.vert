@@ -18,7 +18,14 @@ void main(){
         pos.y=abs(pos.y)+4.;
         pos.z+=2.*cos(a*2.4+id);
     }
-    if(liveView){
+    if(sailing){
+        float flock=floor(i/72.);
+        vec3 dd=dice(flock+702.);
+        vec3 center=cycleSpace((dd-.5)*vec3(143,143,77)+vec3(7.*sin(t*.44+flock),4.*cos(.53*t+flock),0.),vec3(143.,143.,77.));
+        pos=center+vec3(7.*cos(a),6.*sin(a),.56*z);
+        if(!abyss)pos.z+=2.;
+    }
+    if(liveView&&!sailing){
         float f=echoPoint.w;
         vec3 goal=echoPoint.xyz+vec3(cos(i*8.+t*2.),sin(i*9.+t*2.),sin(i*7.-t*2.))*2.4;
         float k=smoothstep(.0,1.27,f)*(1.-smoothstep(1.35,4.8,f));
@@ -39,5 +46,9 @@ void main(){
     light=abyss?mix(vec3(.002,.015,.027),vec3(.008,.093,.142),r.z):vec3(.26,.084,.012);
     light+=mix(ice,gold,abyss?step(.81,r.x):1.)*(idx==1?1.65:idx==0?.39:.083)*(.05+2.*v)*(abyss?.72:2.);
     if(liveView)light+=gold*2.*contact(pos);
+    if(sailing){
+        if(abs(pos.z-eye.z)>37.||length(pos-eye)>64.)gl_Position=vec4(2,2,2,1);
+        light=mix(light,vec3(.016,.135,.19),smoothstep(28.,69.,length(pos-eye)));
+    }
     if((abyss&&pos.z>0.)||(!abyss&&pos.z<0.)||gl_Position.w<2.5)gl_Position=vec4(2,2,2,1);
 }

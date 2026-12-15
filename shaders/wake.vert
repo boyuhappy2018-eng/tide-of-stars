@@ -6,6 +6,9 @@ void main(){
     float u=float(gl_VertexID/2)/512.;
     float edge=float(gl_VertexID%2);
     float i=float(gl_InstanceID);
+#ifdef BROWSER
+    if(stageTime>15.84)i+=90.;
+#endif
     layer=i;
     vec3 seed=dice(i+989.);
     float age=stageTime-9.84;

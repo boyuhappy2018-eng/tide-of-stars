@@ -16,13 +16,18 @@ function createOcean(canvas, files) {
   const decoder = new TextDecoder();
   const source = name => decoder.decode(asset('shaders/' + name));
   const prefix = '#version 300 es\nprecision highp float;\nprecision highp int;\n' +
-    'precision highp sampler2D;\n' + source('common.glsl') + '\n';
+    'precision highp sampler2D;\n#define BROWSER\n' + source('common.glsl') + '\n';
 
   // The first word is the vertex count. Two normalized short4 attributes per vertex.
   const packed = asset('sculpture.bin');
   const size = new DataView(packed).getUint32(0, true) * 16;
   const vertices = new Int16Array(packed, 4, size / 2);
   const indices = new Uint32Array(packed, 4 + size);
+  // The animal precedes the clockwork in the packed mesh.
+  let animalCount=0;
+  while(animalCount<indices.length && vertices[indices[animalCount]*8+3]<1280)animalCount+=3;
+  let boat=null;
+  const gates=new Float32Array(16), radii=new Float32Array(4), pearls=new Float32Array(320);
   const track = new Float32Array(asset('cameras.bin'));
   const lastSample = track.length / 16 - 1;
   const camera = new Float32Array(16);
@@ -117,10 +122,20 @@ function createOcean(canvas, files) {
         gl.uniform4fv(passInfo.tide,tide);
         gl.uniform4fv(passInfo.echo,echoPoint);
         gl.uniform4fv(passInfo.ripple,ripple);
+        if(passInfo.helm)gl.uniform4f(passInfo.helm,boat?1:0,boat?boat.boost:0,boat?boat.phase:0,camera[2]);
+        if(boat){
+          if(passInfo.fx)gl.uniform4f(passInfo.fx,boat.flash,boat.speed,boat.camMode===1?1:0,
+             boat.finished?Math.max(0,1-(boat.elapsed-boat.arrival)*.25):0);
+          if(passInfo.water)gl.uniform4fv(passInfo.water,boat.water);
+          if(passInfo.beacon)gl.uniform4fv(passInfo.beacon,boat.ring);
+          if(passInfo.call)gl.uniform4fv(passInfo.call,boat.pulse);
+        }
+        return passInfo;
       };
     }
     const sky = pass('quad', 'sky'), relief = pass('mount'), sculpt = pass('model');
     const fish = pass('school'), spray = pass('speck'), wake = pass('wake'), ocean = pass('quad', 'sea');
+    const horizon=pass('horizon'), portal=pass('portal'), current=pass('current'), medusa=pass('medusa');
     const film = pass('quad', 'grade'), thread=pass('thread');
     try {
       for (const [file, stage] of shaders) {
@@ -137,6 +152,11 @@ function createOcean(canvas, files) {
         p.camera = location('camera[0]');
         p.mirror = location('mirror');
         p.res = location('res');
+        p.helm=location('helm');p.fx=location('eventFX');p.water=location('hitWater');
+        p.beacon=location('beaconFX');p.call=location('callFX');
+        if(p.vs==='model'){p.calf=location('calf');p.gait=location('gait')}
+        if(p.vs==='portal'){p.targets=location('gates[0]');p.radii=location('gateSize')}
+        if(p.vs==='current'){p.wake=location('plumes[0]');p.pearls=location('pearls[0]')}
         p.tide=location('tide');p.echo=location('echoPoint');p.ripple=location('ripple');
       }
     } catch (err) {
@@ -209,29 +229,83 @@ function createOcean(canvas, files) {
       gl.enable(gl.DEPTH_TEST);
       sky(mirror);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.enable(gl.DEPTH_TEST);
-      if (camera[14] >= 1.5) {
-        relief(mirror);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2048, 190);
-        if (mirror > 0) {
-          ocean(mirror);
-          gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const airborne=camera[14]>=1.5;
+      if(boat){
+        horizon(mirror);
+        if(airborne)gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,1026,32);
+        else {
+          gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,322,128);
+          gl.blendFunc(gl.ONE,gl.ONE);gl.disable(gl.BLEND);
         }
+      }else if(airborne){
+        relief(mirror);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,1024,96);
       }
-      sculpt(mirror);
-      gl.bindVertexArray(mesh);
-      gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_INT, 0);
-      gl.bindVertexArray(null);
-      fish(mirror);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, 1800);
+      if(airborne&&mirror>0){
+        ocean(mirror);
+        if(boat)gl.depthMask(false);
+        gl.drawArrays(gl.TRIANGLES,0,3);
+        gl.depthMask(true);
+      }
+      // Cull the sun mechanism while submerged or facing away. The flight
+      // reflection only needs distant scenery, so omit dense foreground passes.
+      if(!boat||mirror>0){
+        const model=sculpt(mirror);
+        gl.bindVertexArray(mesh);
+        const showSun=airborne&&(!boat||camera[5]>=camera[1]-3);
+        gl.drawElements(gl.TRIANGLES,showSun?indices.length:animalCount,gl.UNSIGNED_INT,0);
+        if(boat&&boat.pod.length){
+          for(const calf of boat.pod){
+            const distance=Math.hypot(calf.x-camera[0],calf.y-camera[1],calf.z-camera[2]);
+            const amount=Math.min(1,Math.max(0,(distance-3.5)*.27));
+            if(amount<.01)continue;
+            gl.uniform4f(model.calf,calf.x,calf.y,calf.z,(calf.side<0?.52:.64)*amount);
+            gl.uniform4f(model.gait,calf.phase,calf.bank,calf.pitch,Math.PI/2-calf.heading);
+            gl.drawElements(gl.TRIANGLES,animalCount,gl.UNSIGNED_INT,0);
+          }
+          gl.uniform4f(model.calf,0,0,0,0);
+        }
+        gl.bindVertexArray(null);
+        fish(mirror);
+        gl.drawArraysInstanced(gl.TRIANGLES,0,36,boat?1224:1800);
+      }
       gl.enable(gl.BLEND);
       gl.depthMask(false);
-      if (camera[14] >= 1.5) {
-        wake(mirror);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 1026, 106);
+      if(boat){
+        if(mirror>0){
+          if(!airborne){
+            medusa(mirror);
+            gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,74,26*37);
+          }
+          if(boat.route&&!boat.finished){
+            const count=Math.min(4,boat.gates.length-boat.index);
+            for(let j=0;j<count;j++){
+              const g=boat.gates[boat.index+j],k=4*j;
+              gates[k]=g.x;gates[k+1]=g.y;gates[k+2]=g.z;gates[k+3]=g.a;
+              radii[j]=g.size*(j?-1:1);
+            }
+            const pass=portal(mirror);
+            gl.uniform4fv(pass.targets,gates);gl.uniform4fv(pass.radii,radii);
+            gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,322,count);
+          }
+          for(let j=0;j<boat.motes.length;j++){
+            const m=boat.motes[j],k=4*j;
+            pearls[k]=m.x;pearls[k+1]=m.y;pearls[k+2]=m.z;
+            pearls[k+3]=!m.lit&&boat.route&&!boat.finished&&m.group>=boat.index?(m.group===boat.index?1:.35):0;
+          }
+          const pass=current(mirror);
+          gl.uniform4fv(pass.wake,boat.wake);gl.uniform4fv(pass.pearls,pearls);
+          gl.drawArrays(gl.POINTS,0,14300);
+        }
+      }else{
+        if(airborne){
+          wake(mirror);
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,1026,camera[15]>15.84?16:106);
+        }
+        spray(mirror);
+        gl.drawArrays(gl.POINTS,0,40000);
       }
-      spray(mirror);
-      gl.drawArrays(gl.POINTS, 0, 40000);
       if(ink.length){
         thread(mirror);gl.bindVertexArray(inkVAO);
         if(dirtyInk){
@@ -254,15 +328,17 @@ function createOcean(canvas, files) {
       gl.generateMipmap(texture);
     }
 
-    let beauty, reflection;
+    let beauty, reflection, reduction=0;
     function render() {
       const w = canvas.width, h = canvas.height;
       if (!w || !h) return;
-      if (!beauty || beauty.w !== w || beauty.h !== h) {
+      const scale=boat?2:1;
+      if (!beauty || beauty.w !== w || beauty.h !== h || scale!==reduction) {
+        reduction=scale;
         if (beauty) beauty.release();
         if (reflection) reflection.release();
         beauty = reflection = null;
-        reflection = target(Math.max(1, w >> 1), Math.max(1, h >> 1));
+        reflection = target(Math.max(1, w >> reduction), Math.max(1, h >> reduction));
         beauty = target(w, h);
         for (const p of programs) {
           gl.useProgram(p.id);
@@ -293,7 +369,9 @@ function createOcean(canvas, files) {
 
   let engine = build(), posed = false;
   function draw(t, az = 0, el = 0, zoom = 1, opt = null) {
-    pose(t, az, el, zoom, opt);
+    boat=opt?.boat||null;
+    if(boat){camera.set(boat.cam);transition=null}
+    else pose(t, az, el, zoom, opt);
     const key=opt&&!opt.cover?opt.preset:'';
     if(key!==brushKey){brushKey=key;if(!brushes.has(key))brushes.set(key,[]);ink=brushes.get(key);dirtyInk=true}
     tide.set(opt?[opt.clock,opt.light,opt.tint,1]:[0,0,0,0]);
@@ -310,7 +388,7 @@ function createOcean(canvas, files) {
         if(k>=1)transition=null;
       }
     }else transition=null;
-    lastCamera=camera.slice();
+    if(!boat)lastCamera=camera.slice();
     posed = true;
     if (engine) engine.render();
   }
