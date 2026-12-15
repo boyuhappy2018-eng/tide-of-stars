@@ -1,0 +1,7 @@
+__pycache__/
+*.blend1
+*.blend2
+*.pyc
+.DS_Store
+/build/
+/render

@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#030711">
+<title>星潮 · TIDE OF STARS</title>
+<style>
+:root{color-scheme:dark;--gold:#f8deac;--fine:rgba(255,246,223,.35);--edge:clamp(20px,4vw,92px);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#fff7e6;background:#020610}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+main{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;isolation:isolate}
+canvas{position:absolute;width:100%;height:100%;cursor:grab;touch-action:none;outline:none}
+canvas:active{cursor:grabbing}
+main:before,main:after{content:"";pointer-events:none;position:absolute;inset:0;z-index:1;transition:opacity .62s}
+main:before{background:linear-gradient(90deg,rgba(1,6,16,.93) 0%,rgba(2,7,17,.66) 24%,rgba(3,8,17,.05) 59%,transparent 86%)}
+main:after{background:linear-gradient(#01071699,transparent 17%,transparent 72%,#010713de)}
+body:not(.home) main:before,.clean main:after{opacity:0}
+.clean canvas{cursor:none}
+button{font:inherit;letter-spacing:.08em;border:0;padding:0;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:none;cursor:pointer;transition:color .2s,background .2s,opacity .5s}
+button:hover,button:focus-visible{color:var(--gold)}
+button:focus-visible,input:focus-visible{outline:solid var(--gold) 1px;outline-offset:6px}
+svg{height:22px;width:22px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+svg.defs{width:0;height:0;position:absolute}
+h1{font-family:"Songti SC","Songti TC","STSong","SimSun",serif;font-size:clamp(86px,9.1vw,185px);font-weight:300;display:flex;align-items:center;gap:.12em;line-height:1.1;margin:0;text-shadow:0 0 48px #ffc38355}
+h1 svg{height:.56em;width:.51em;stroke-width:.74;color:var(--gold)}
+h2{font:normal clamp(17px,1.77vw,39px) Baskerville,"Times New Roman",serif;letter-spacing:.395em;margin:1.04em -.395em 0 0;color:#ffe8bd}
+#intro{position:absolute;left:9.1%;top:50%;transform:translateY(-50%);display:flex;align-items:center;flex-direction:column;transition:opacity .55s,transform .7s;z-index:2}
+.actions{display:flex;align-items:center;gap:clamp(18px,2.4vw,50px);padding-top:clamp(38px,6.8vh,89px)}
+#start{padding:14px 21px;border-radius:2px;background:linear-gradient(116deg,#fff0cd,#efce96);color:#221d15;font-weight:500;letter-spacing:.07em;box-shadow:0 2px 38px #fbb26722}
+#start:hover{background:#fff5d9}
+#start svg{width:16px;height:16px}
+#start small{letter-spacing:.02em;font:11px Menlo,monospace;border-left:1px solid #2822174d;padding-left:10px}
+#explore{padding:12px 0;text-shadow:0 1px 8px black}
+#explore svg{color:var(--gold);width:20px}
+header,footer{position:absolute;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:center;z-index:3;transition:opacity .4s}
+header{top:max(22px,4.7vh,env(safe-area-inset-top))}
+footer{bottom:max(24px,4.9vh,env(safe-area-inset-bottom));flex-direction:column;gap:14px;align-items:stretch}
+.tools{display:flex;gap:clamp(8px,1.38vw,30px);align-items:center}
+.tools button,.icon{min-width:32px;height:36px;filter:drop-shadow(0 1px 4px #03061688)}
+#home{gap:14px;letter-spacing:.2em;font:13px Baskerville,serif;text-shadow:0 2px 15px black}
+#home svg{stroke-width:1;color:var(--gold);width:34px;height:36px}
+.home #home{pointer-events:none}
+#now{font-family:'Songti SC',serif;font-size:17px;letter-spacing:.28em}
+.code{font:normal 11px/1.5 Menlo,Consolas,monospace;letter-spacing:.12em;color:var(--gold)}
+.row{display:flex;align-items:center;justify-content:space-between}
+#scrub{height:22px;display:flex;align-items:center;position:relative}
+#rail{height:1px;position:absolute;inset:50% 0 auto;background:#ffffff5c;pointer-events:none}
+#done{height:100%;width:var(--pos);background:var(--gold)}
+#rail i,#dot{position:absolute;top:50%;height:7px;width:1px;transform:translate(-50%,-50%);background:#fff9}
+#dot{left:var(--pos);height:9px;width:9px;transform:translate(-50%,-50%) rotate(45deg);background:#fff2cf;box-shadow:0 0 10px #ffca6e}
+input{width:100%;margin:0;opacity:0;cursor:pointer;height:36px}
+#chapters{display:flex;align-items:center;gap:clamp(18px,2.8vw,58px)}
+#chapters button{font:15px/1.4 "Songti SC",serif;letter-spacing:.18em;color:#d0d5e0;position:relative}
+#chapters button[aria-current=true]{color:var(--gold)}
+#chapters button[aria-current=true]:before{content:"";background:var(--gold);width:4px;height:4px;transform:rotate(45deg);position:absolute;left:-11px}
+#clock{font:12px Menlo,monospace;letter-spacing:.04em}
+#clock span{opacity:.6}
+#hint{position:absolute;bottom:17vh;left:50%;transform:translateX(-50%);color:#ffeccc;text-shadow:0 1px 8px #000;font-size:13px;letter-spacing:.15em;z-index:3;opacity:0;transition:opacity .42s;white-space:nowrap;pointer-events:none}
+#hint.visible{opacity:1}
+#loader{position:absolute;inset:0;z-index:5;background:#020612;color:var(--gold);display:grid;place-items:center;align-content:center;gap:16px;letter-spacing:.2em;text-align:center;transition:opacity .68s;padding:10vw}
+#loader svg{width:60px;height:60px;stroke-width:.8;animation:spin 9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ready #loader,.home footer,.clean header,.clean footer,body:not(.home) #intro{opacity:0;pointer-events:none}
+body:not(.home) #intro{transform:translate(-28px,-50%)}
+@media(max-width:850px){#chapters{display:none}#intro{left:5.5%}.actions{gap:20px}#start{padding:12px 14px}.tools{gap:9px}#home{font-size:11px}#home svg{width:27px}h1{font-size:78px}h2{font-size:15px}}
+@media(max-aspect-ratio:10/11){
+#intro{top:72%;left:50%;transform:translate(-50%,-50%);min-width:320px}body:not(.home) #intro{transform:translate(-50%,-30%)}
+h1{font-size:min(21vw,110px)}h2{font-size:clamp(13px,4.1vw,21px)}.actions{padding-top:32px}
+main:before{background:linear-gradient(0deg,#010611 0%,#010610df 17%,#01061060 44%,transparent 60%)}
+.home canvas{top:-16%}#home{font-size:10px}.tools{gap:5px}#hint{bottom:21vh}
+}
+@media(max-height:500px){header{top:10px}footer{bottom:10px;gap:0}.actions{padding-top:20px}h1{font-size:62px}h2{font-size:14px}#hint{bottom:24vh}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="home">
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="sun" viewBox="0 0 64 72"><circle cx="32" cy="36" r="21"/><path d="M20 50a18 18 0 1 1 27-22M13 19a26 26 0 0 1 35-4M52 52a26 26 0 0 1-36 4M32 1v18m0 34v18M14 36h36"/><path fill="currentColor" d="m32 22 2.3 11.6L42 36l-7.7 2.2L32 50l-2.2-11.8L22 36l7.8-2.4zM51 36l1 4 3 1-3 1-1 4-1-4-3-1 3-1z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M5 3v18l16-9z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3.8" d="M7 4v16M17 4v16"/></symbol>
+<symbol id="orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.7"/><ellipse transform="rotate(-35 12 12)" cx="12" cy="12" rx="12" ry="4"/></symbol>
+<symbol id="vol" viewBox="0 0 24 24"><path d="M11 4 6 9H2v6h4l5 5zM15 8q4 4 0 8M18 5q7 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M11 4 6 9H2v6h4l5 5zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="fit" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></symbol>
+<symbol id="reduce" viewBox="0 0 24 24"><path d="M8 3v5H3m18 0h-5V3M3 16h5v5m8 0v-5h5"/></symbol>
+<symbol id="still" viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13" r="4.1"/></symbol>
+<symbol id="zero" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></symbol>
+<symbol id="hide" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0"/><circle cx="12" cy="12" r="3.4"/></symbol>
+</defs></svg>
+<main>
+<canvas id="ocean" aria-label="星潮三维场景。拖动环视，滚轮或双指缩放，空格播放。"></canvas>
+<header>
+<button id="home" title="返回封面"><svg><use href="#sun"/></svg><span id="now">TIDE OF STARS</span></button>
+<div class="tools">
+<button id="sound" aria-label="静音" title="声音  M"><svg><use href="#vol"/></svg></button>
+<button id="full" aria-label="全屏" title="全屏  F"><svg><use href="#fit"/></svg></button>
+</div></header>
+<section id="intro">
+<h1>星<svg aria-hidden="true"><use href="#sun"/></svg>潮</h1>
+<h2>TIDE OF STARS</h2>
+<div class="actions">
+<button id="start"><svg><use href="#play"/></svg>启程 <small>00:28</small></button>
+<button id="explore"><svg><use href="#orbit"/></svg>自由探索</button>
+</div>
+</section>
+<div id="hint" role="status"></div>
+<footer>
+<div id="scrub">
+<div id="rail"><div id="done"></div><span id="dot"></span></div>
+<input id="seek" aria-label="时间轴" type="range" min="0" max="28" step="0.01" value="0">
+</div>
+<div class="row">
+<div class="tools"><button id="pp" title="播放或暂停  Space" aria-label="播放"><svg><use href="#play"/></svg></button><div id="clock"></div></div>
+<nav id="chapters" aria-label="选择镜头"></nav>
+<div class="tools">
+<button id="reset" title="重置视角  R" aria-label="重置视角"><svg><use href="#zero"/></svg></button>
+<button id="shot" title="保存画面  S" aria-label="保存画面"><svg><use href="#still"/></svg></button>
+<button id="clean" title="隐藏界面  H" aria-label="隐藏界面"><svg><use href="#hide"/></svg></button>
+</div></div></footer>
+<div id="loader"><svg><use href="#sun"/></svg><span id="progress">星潮</span></div>
+</main>
+<script>
+/*__RENDERER__*/
+const bundle=/*__BUNDLE__*/;
+const $=id=>document.getElementById(id),canvas=$('ocean'),body=document.body;
+const cover=13.54, end=28, cuts=[0,5,10,14.25,17.5], names=['初醒','潜行','破海','凌空','星潮'];
+const audio=new Audio();
+let draw,home=true,time=cover,az=0,el=0,zoom=1,dirty=true,exploring=false,previous=-1;
+let msgTimer,hideTimer,manuallyHidden=false,run=false,seekLive=false;
+let W=0,H=0,lowMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(value,a,b)=>Math.max(a,Math.min(b,value));
+function fit(){
+  W=innerWidth;H=innerHeight;
+  const aspect=clamp(W/H,.74,3.35);
+  const px=Math.min(devicePixelRatio||1,2.25,Math.sqrt(2950000/(W*H)));
+  const width=Math.max(4,2*Math.floor(W*px/2)),height=2*Math.floor(width/aspect/2);
+  canvas.width=width;canvas.height=height;
+  canvas.style.width=(aspect>W/H?H*aspect:W)+'px';
+  canvas.style.height=(aspect<W/H?W/aspect:H)+'px';
+  dirty=true;
+}
+function notice(s,ms=2800){
+  $('hint').textContent=s;$('hint').classList.add('visible');
+  clearTimeout(msgTimer);msgTimer=setTimeout(()=>$('hint').classList.remove('visible'),ms);
+}
+function controls(){
+  if(manuallyHidden)return;
+  body.classList.remove('clean');clearTimeout(hideTimer);
+  if(run&&!home)hideTimer=setTimeout(()=>{if(run&&!seekLive&&!document.querySelector('footer:hover,header:hover'))body.classList.add('clean')},2300);
+}
+function icon(id,src,label){
+  $(id).querySelector('use').setAttribute('href','#'+src);$(id).setAttribute('aria-label',label);
+}
+function update(){
+  if(home)return;
+  $('seek').value=time;
+  document.documentElement.style.setProperty('--pos',time/end*100+'%');
+  const index=cuts.filter(s=>time>=s).length-1;
+  if(index!==previous){
+    previous=index;
+    $('now').textContent='0'+(index+1)+'   '+names[index];
+    Array.from($('chapters').children).forEach((node,i)=>node.setAttribute('aria-current',String(i===index)));
+  }
+  $('clock').innerHTML='00:'+String(Math.floor(time)).padStart(2,'0')+' <span>/ 00:28</span>';
+}
+function pose(){
+  const distance=zoom*(home?1.06:1);
+  const extra=home&&W/H>1?-.255:0;
+  draw(time,az+extra,el,distance);
+  dirty=false;
+}
+let raf=false;
+function request(){
+  dirty=true;
+  if(!raf){raf=true; requestAnimationFrame(loop)}
+}
+function loop(){
+  raf=false;
+  if(run&&!seekLive){time=clamp(audio.currentTime,0,end);dirty=true}
+  if(dirty&&draw){pose();update()}
+  if(run){raf=true;requestAnimationFrame(loop)}
+}
+function scene(on){
+  home=on;previous=-1;manuallyHidden=false;
+  body.classList.toggle('home',home);
+  $('intro').inert=!home;$('home').inert=home;$('home').querySelector('span').textContent='TIDE OF STARS';
+  document.querySelector('footer').inert=home;
+  $('hint').classList.remove('visible');
+  controls();request();
+}
+function stop(){
+  run=false;audio.pause();
+  icon('pp','play','播放');
+  controls();request();
+}
+function setTime(q){
+  time=clamp(q,0,end);
+  if(audio.readyState>0)audio.currentTime=time;
+  request();
+}
+function reset(){az=0;el=0;zoom=1;request()}
+function begin(){
+  if(!draw)return;
+  if(home||time>=27.96){scene(false);reset();setTime(0)}
+  run=true;controls();icon('pp','pause','暂停');
+  if(audio.readyState===0)audio.addEventListener('loadedmetadata',()=>{audio.currentTime=time},{once:true});
+  audio.play().catch(e=>{if(e.name!=='AbortError'){stop();notice('浏览器未能播放音轨，可拖动时间轴浏览')}});
+  request();
+}
+function toggle(){if(run)stop();else begin()}
+function openWorld(){
+  if(!home)return;
+  scene(false);reset();setTime(19.65);
+  notice('拖动环视  ·  滚轮或双指缩放  ·  时间轴切换镜头',3800);
+}
+function clean(){
+  manuallyHidden=!body.classList.contains('clean');body.classList.toggle('clean',manuallyHidden);
+  if(!manuallyHidden)controls();
+}
+$('home').onclick=()=>{stop();reset();time=cover;scene(true)};
+$('start').onclick=begin;$('explore').onclick=openWorld;$('pp').onclick=toggle;
+$('reset').onclick=reset;$('clean').onclick=clean;
+$('sound').onclick=()=>{audio.muted=!audio.muted;icon('sound',audio.muted?'mute':'vol',audio.muted?'开启声音':'静音')};
+$('full').onclick=async()=>{
+ try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}
+ catch{notice('此浏览器未开放全屏模式')}
+};
+document.addEventListener('fullscreenchange',()=>icon('full',document.fullscreenElement?'reduce':'fit',document.fullscreenElement?'退出全屏':'全屏'));
+if(!document.fullscreenEnabled)$('full').style.display='none';
+$('shot').onclick=()=>{
+  pose();canvas.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Tide-of-Stars-'+time.toFixed(2)+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')
+};
+audio.onended=()=>{time=end;manuallyHidden=false;stop()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&run)stop()});
+$('seek').onpointerdown=()=>{seekLive=true};
+window.addEventListener('pointerup',()=>{seekLive=false});
+$('seek').oninput=e=>setTime(Number(e.target.value));
+cuts.forEach((s,i)=>{
+  const b=document.createElement('button');b.textContent=names[i];b.onclick=()=>{reset();setTime(s)};
+  $('chapters').append(b);
+  if(i){const tick=document.createElement('i');tick.style.left=(100*s/end)+'%';$('rail').append(tick)}
+});
+let pointers=new Map(),travel=0;
+function pinch(){const [a,b]=[...pointers.values()];return Math.max(4,Math.hypot(a.x-b.x,a.y-b.y))}
+canvas.onpointerdown=e=>{
+  if(!draw)return;
+  canvas.setPointerCapture(e.pointerId);travel=0;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+};
+canvas.onpointermove=e=>{
+  const p=pointers.get(e.pointerId);if(!p)return;
+  let dx=e.clientX-p.x,dy=e.clientY-p.y;
+  travel+=Math.abs(dx)+Math.abs(dy);
+  if(travel>4&&home)openWorld();
+  if(pointers.size>1){
+    let span=pinch();p.x=e.clientX;p.y=e.clientY;
+    zoom=clamp(zoom*span/pinch(),.46,2.65);
+  }else{
+    p.x=e.clientX;p.y=e.clientY;
+    az-=dx*3.6/W;el=clamp(el+dy*2.4/H,-1.22,1.22);
+  }
+  request();
+};
+canvas.onpointerup=e=>{
+  pointers.delete(e.pointerId);
+  if(travel<5&&!pointers.size){
+    if(body.classList.contains('clean')){manuallyHidden=false;controls()}
+    else if(home)begin();else toggle()
+  }
+};
+canvas.onpointercancel=e=>{pointers.delete(e.pointerId);seekLive=false};
+canvas.onwheel=e=>{
+  e.preventDefault();if(home)openWorld();
+  zoom=clamp(zoom*Math.exp(e.deltaY*.0011),.46,2.65);request()
+};
+window.addEventListener('keydown',e=>{
+  if(e.metaKey||e.altKey||e.ctrlKey||!draw)return;
+  const k=e.key.toLowerCase();
+  if(k===' '){e.preventDefault();toggle()}
+  if(k==='m')$('sound').click();
+  if(k==='f')$('full').click();
+  if(k==='escape'){manuallyHidden=false;controls()}
+  if(home)return;
+  if(k==='r')reset();
+  if(k==='s')$('shot').click();
+  if(k==='h')clean();
+  if(k==='arrowleft'||k==='arrowright'){e.preventDefault();setTime(time+(k==='arrowleft'?-1:1));controls()}
+  if(/^[1-5]$/.test(k)){reset();setTime(cuts[+k-1]);controls()}
+});
+window.addEventListener('pointermove',controls);
+window.addEventListener('resize',()=>{fit();request()});
+(async()=>{
+ try{
+  const files={};
+  await Promise.all(Object.entries(bundle).map(async([name,src])=>{
+    const compressed=Uint8Array.from(atob(src),x=>x.charCodeAt(0));
+    files[name]=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }));
+  audio.src=URL.createObjectURL(new Blob([files['build/score.m4a']],{type:'audio/mp4'}));
+  audio.preload='auto';audio.load();
+  fit();draw=createOcean(canvas,files);scene(true);pose();
+  requestAnimationFrame(()=>body.classList.add('ready'))
+ }catch(error){
+  console.error(error);$('progress').textContent='需要支持 WebGL 2 的现代浏览器。请开启硬件加速，或直接观看 film 文件夹内的影片。';
+ }
+})();
+</script>
+</body>
+</html>
