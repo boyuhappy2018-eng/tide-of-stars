@@ -12,7 +12,13 @@ uniform sampler2D imageMap;
 #define bank camera[3].x
 #define yaw camera[3].y
 #define chapter camera[3].z
-#define t camera[3].w
+// Film clock and autonomous simulation clock share a single set of shaders.
+uniform vec4 tide;
+uniform vec4 echoPoint;
+uniform vec4 ripple;
+#define stageTime camera[3].w
+#define t (stageTime+tide.x)
+#define liveView (tide.w>0.5)
 #define abyss (chapter<1.5)
 const vec3 sun=vec3(0,40,10.5);
 const vec3 gold=vec3(1.,.48,.134);
@@ -68,4 +74,13 @@ vec3 whaleRot(vec3 u){
 }
 vec3 cam(){return eye*vec3(1,1,mirror);}
 float glint(float a){return pow(sat(a),6.);}
-float blaze(){return .55*smoothstep(9.83,10.,t)*(1.-smoothstep(10.,10.82,t)) + .95*smoothstep(20.2,22.02,t)*(1.-.80*smoothstep(22.02,24.1,t));}
+float contact(vec3 here){
+    if(!liveView||echoPoint.w>3.6)return 0.;
+    float r=distance(here,echoPoint.xyz);
+    float d=r-echoPoint.w*7.5;
+    return exp(-d*d*.56)*(1.-smoothstep(.6,3.6,echoPoint.w));
+}
+float blaze(){
+    if(liveView)return .24+.16*sin(t*.63)+.64*exp(-max(.0,echoPoint.w)*1.94);
+    return .55*smoothstep(9.83,10.,t)*(1.-smoothstep(10.,10.82,t)) + .95*smoothstep(20.2,22.02,t)*(1.-.80*smoothstep(22.02,24.1,t));
+}

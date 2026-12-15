@@ -22,10 +22,15 @@ void main(){
     vec3 pos=eye+dis*d;
     vec4 clip=project(pos);gl_FragDepth=clip.z/clip.w*.5+.5;
     float r=length(pos.xy-vec2(-3.7,0));
-    float age=t-10.;
+    float age=stageTime-10.;
     float crest=r-age*1.48;
     float foam=exp(-sq(crest*.43))*exp(-.25*age);
     vec2 n=waves(pos.xy,dis);
+    if(liveView&&ripple.w<5.){
+        float f=length(pos.xy-ripple.xy)-ripple.w*5.;
+        float wave=sin(f*7.)*exp(-abs(f)*.77)*(1.-smoothstep(1.,5.,ripple.w));
+        n+=.57*wave*normalize(pos.xy-ripple.xy+.00001);foam+=.85*abs(wave);
+    }
     n+=foam*sin(8.*r-10.*age)*normalize(pos.xy+vec2(3.7,0))*.63;
     float e=1.-exp(-dis*.036);
     vec2 dUV=vec2(.051,.235)*n*(1.3-.95*e);

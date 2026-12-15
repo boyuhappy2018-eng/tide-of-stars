@@ -12,7 +12,7 @@ def build():
         subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-y','-i',str(score),'-c:a','aac','-b:a','192k',str(out)],check=True)
     keys=[Path('sculpture.bin'),Path('cameras.bin'),out]+sorted(p for p in Path('shaders').iterdir() if p.suffix in ('.glsl','.frag','.vert'))
     encoded={p.as_posix():encode(p) for p in keys}
-    page=Path('studio/theatre.html').read_text().replace('/*__RENDERER__*/',Path('studio/player.js').read_text()).replace('/*__BUNDLE__*/',json.dumps(encoded,separators=(',',':')))
+    page=Path('studio/theatre.html').read_text().replace('/*__RENDERER__*/',Path('studio/player.js').read_text()+'\n'+Path('studio/ambient.js').read_text()).replace('/*__BUNDLE__*/',json.dumps(encoded,separators=(',',':')))
     Path('index.html').write_text(page)
     print('Offline player:',len(page),'bytes')
 if __name__=='__main__':build()

@@ -75,5 +75,10 @@ void main(){
         if(m==8)col=vec3(.012,.11,.24)*shine+sq(rim)*vec3(.2,.53,.74);
         col+=vec3(.042,.057,.07);
     }
+    if(liveView){
+        float beat=contact(world);
+        col+=mix(ice,gold,.42+.38*sin(6.*local.x))*(.15+sq(rim)+.45*float(m>=3))*beat;
+        if(m==3||m==4||m==7)col*=1.+tide.y*.81+beat*4.;
+    }
     result=vec4(col,1.);
 }

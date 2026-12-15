@@ -21,7 +21,12 @@ void main(){
     float l=max(0.,log2(res.x/1240.));
     vec3 bloom=glow(uv,1.6+l)*.19+glow(uv,2.9+l)*.23+glow(uv,4.3+l)*.26+
         glow(uv,5.6+l)*.28+glow(uv,7.+l)*.35;
-    c+=bloom*.24;
+    c+=bloom*(.24+.22*tide.y);
+    if(liveView){
+        if(tide.z<-.01) c=mix(c,vec3(c.g*.24+c.b*.37+c.r*.08,c.g*.55,c.b*.94+c.r*.62),-tide.z);
+        if(tide.z>.01) c=mix(c,vec3(c.r*1.36+c.g*.27,c.g*.87+c.r*.14,c.b*.63+c.g*.09),tide.z);
+        c*=exp2(.62*tide.y);
+    }
     float vig=1.-.88*dot(q,q);
     c*=vig*(abyss?.94:.88);
     c*=.84+.33*blaze();

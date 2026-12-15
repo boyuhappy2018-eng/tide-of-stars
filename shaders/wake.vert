@@ -8,7 +8,7 @@ void main(){
     float i=float(gl_InstanceID);
     layer=i;
     vec3 seed=dice(i+989.);
-    float age=t-9.84;
+    float age=stageTime-9.84;
     if(i<90.){
         // Time of launch runs along each continuously breaking sheet of water.
         float f=i/90.;
@@ -16,9 +16,10 @@ void main(){
         float a2=a+.079*sin(5.*a+.38*age)+.04*cos(2.*a+.4*age);
         float elapsed=f*1.9+edge*.029;
         float birth=age-elapsed;
+        float seedTime=birth+tide.x*.44;
         vec2 wave=vec2(cos(a2),sin(a2));
-        float spray=fbm(7.*wave+vec2(birth*.78,1.7*f));
-        float spur=fbm(19.*wave+vec2(.59*birth,f));
+        float spray=fbm(7.*wave+vec2(seedTime*.78,1.7*f));
+        float spur=fbm(19.*wave+vec2(.59*seedTime,f));
         float v=1.4+2.6*spray+1.1*spur+7.8*pow(spray,4.);
         float height=elapsed*(v-2.55*elapsed);
         float radius=.57+min(1.,max(.0,birth)*1.6)+elapsed*(1.42+2.54*spur)+.34*spray;
@@ -39,7 +40,7 @@ void main(){
         wp=whaleRot(p)+origin;
         wp.z+=(edge-.5)*(.008+.029*seed.y)*(1.2+u);
         coord=vec2(u,edge);
-        opacity=(1.-smoothstep(.21,.85,u))*(.27+.65*seed.z)*smoothstep(13.5,18.,t)*smoothstep(0.,.084,u);
+        opacity=(1.-smoothstep(.21,.85,u))*(.27+.65*seed.z)*smoothstep(13.5,18.,stageTime)*smoothstep(0.,.084,u);
     }
     gl_Position=project(wp);
     if(abyss||(i<90.&&age>6.))gl_Position=vec4(2,2,2,1);

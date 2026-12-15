@@ -9,17 +9,33 @@ void main(){
     vec3 pos;
     vec3 hue=mix(ice,gold,step(.67,r.y));
     type=0.;
-    if(abyss||i<9800.){
+    if(liveView&&i<2850.){
+        float f=echoPoint.w;
+        float a=r.x*TAU;
+        float b=s.x*2.-1.;
+        float ring=step(.52,s.y);
+        float rad=(1.-exp(-1.04*f))*(1.4+6.5*s.z);
+        vec3 dir=vec3(cos(a)*sqrt(1.-b*b),sin(a)*sqrt(1.-b*b),b);
+        vec3 disk=basis()*vec3(cos(a+.27*f),sin(a+.27*f),.1*b);
+        pos=echoPoint.xyz+mix(dir*rad,disk*(1.-exp(-.87*f))*(3.97+.18*r.z),ring);
+        pos.z+=f*.37*(1.-ring);
+        float e=1.-smoothstep(.46,3.6,f);
+        size=.011+.053*r.z;
+        intensity=(2.+3.*s.x)*e*smoothstep(0.,.27,f)*(.43+.57*sq(sin(i*25.+t*2.)));
+        hue=mix(ice,gold,step(.35,s.z));
+    }else if(abyss||i<9800.){
         pos=(s-.5)*vec3(43.,41.,38.);
         if(abyss)pos+=vec3(-12.,0.,-13.);
         pos.z+=sin(t*.81+i)*.23+t*(abyss?.32:.089);
+        if(liveView)pos.z=mod(pos.z+19.,38.)-19.-(abyss?11.:0.);
         pos.x+=.23*sin(t*.4+i*5.);
         size=.006+.024*pow(r.x,5.);
         intensity=(.19+1.6*pow(r.z,3.))*(.61+.39*sin(t*1.8+3.*i));
         if(abyss){intensity*=.48;type=step(.88,r.x);hue=mix(ice,gold,step(.926,r.y));}
     }else if(i<28500.){
         // A crown of ballistic droplets, breaking into falling curtains of water.
-        float age=t-9.85-s.x*3.75;
+        float age=stageTime-9.85-s.x*3.75;
+        if(liveView&&stageTime<14.)age=mod(age+.57*tide.x,3.75);
         float a=TAU*s.y;
         float spread=.81+1.18*s.z+age*(.42+1.3*r.y);
         float z=age*(2.+5.35*pow(r.x,2.)+.81*sin(11.*a))-2.46*age*age;

@@ -27,8 +27,8 @@ vec3 depths(vec3 d){
         float w=1.-abs(2.*fbm(g+f*5.)-1.);
         base*=1.+smoothstep(.01,.6,d.z)*(.44*(w-.83)+1.9*pow(w,19.)*f);
     }
-    float flash=smoothstep(9.27,9.999,t);
-    return base*(.56+smoothstep(3.,10.,t)*.46)+flash*flash*vec3(.42,1.25,1.6);
+    float flash=liveView?0.:smoothstep(9.27,9.999,t);
+    return base*(.56+smoothstep(3.,10.,stageTime)*.46)+flash*flash*vec3(.42,1.25,1.6);
 }
 vec3 heavens(vec3 d){
     vec3 c=cam();
@@ -55,7 +55,8 @@ vec3 heavens(vec3 d){
     float star=stars(p*140.,.063,.014)+stars(p*317.,.125,.022)*.69+stars(p*682.,.14,.052)*.39;
     col+=star*mix(vec3(.54,.78,1.),vec3(1.,.76,.5),galaxy)*smoothstep(.024,.2,d.z)*(.4+1.2*mist);
     // Eclipse on the plane of the brass instrument
-    vec2 disk=(c.xz-sun.xz+d.xz*(sun.y-c.y)/max(.00001,d.y))/7.2;
+    float hit=(sun.y-c.y)/(abs(d.y)>.00001?d.y:.00001);
+    vec2 disk=(c.xz-sun.xz+d.xz*hit)/7.2;
     float r=min(65.,length(disk));
     float theta=atan(disk.y,disk.x);
     float u=abs(r-1.);
@@ -65,6 +66,11 @@ vec3 heavens(vec3 d){
     float corona=(.13+.52*stream+.87*sq(lace))*(.69+hot*.87);
     vec3 amber=mix(vec3(1.,.25,.074),vec3(1.,.62,.26),stream);
     float sc=sat(dot(d,normalize(sun-c)));
+    if(hit<0.){r=40.;u=39.;disk=vec2(38.);sc=0.;}
+    if(liveView&&r<1.024&&hit>.02){
+        vec4 projected=project(c+d*hit);
+        gl_FragDepth=.5+.5*projected.z/projected.w;
+    }
     col+=vec3(.75,.186,.051)*pow(sc,34.)*(.49+hot*.63)*(.075+.69*galaxy);
     col+=amber*corona*(.36*exp(-u*3.8)+3.2*exp(-u*14.)+7.*exp(-u*72.));
     float flame=fbm(vec2(theta*28.,r*33.-t*2.));
@@ -79,12 +85,12 @@ vec3 heavens(vec3 d){
     float cloud=smoothstep(.46,.78,l)*exp(-sq((p.y-.075)/.105));
     col=mix(col,vec3(.047,.10,.19)+vec3(1.,.51,.28)*pow(sc,14.)*level,cloud*.45);
     // Bolides streak past the instrument as the eclipse reaches totality.
-    if(t>17.5){
+    if(t>17.5||liveView){
         vec2 q0=rot(-.46)*p;
         for(int j=0;j<18;j++){
             vec3 rnd=dice(float(j)+211.);
             float birth=17.95+5.4*rnd.x;
-            float age=t-birth;
+            float age=liveView?mod(t-birth,9.):t-birth;
             if(age<0.||age>2.5) continue;
             vec2 from=vec2((rnd.y-.5)*2.5,.13+.355*rnd.z);
             vec2 ss=q0-from+vec2(age*(.31+.23*rnd.z),0.);
@@ -93,12 +99,13 @@ vec3 heavens(vec3 d){
             v+=2.8*exp(-length(ss)*222.);
             col+=mix(vec3(1.,.54,.195),vec3(.25,.65,1.),rnd.y)*alpha*v*1.25;
         }
-        float wave=pow(sat(1.-abs(r-1.-(t-21.81)*2.7)*6.),3.);
-        col+=vec3(1.,.54,.19)*wave*exp(-.74*abs(r-1.))*.48*smoothstep(21.81,22.,t);
+        float wave=pow(sat(1.-abs(r-1.-(liveView?echoPoint.w:t-21.81)*2.7)*6.),3.);
+        col+=vec3(1.,.54,.19)*wave*exp(-.74*abs(r-1.))*.48*(liveView?1.:smoothstep(21.81,22.,t));
     }
     return col;
 }
 void main(){
+    gl_FragDepth=1.;
     vec3 d=ray(uv);
     result=vec4(abyss?depths(d):heavens(d),1.);
 }

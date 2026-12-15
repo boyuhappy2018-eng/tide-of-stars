@@ -33,7 +33,9 @@ function createOcean(canvas, files) {
     pixels[i] = seed >>> 24;
   }
 
-  function pose(time, az, el, zoom) {
+  const tide=new Float32Array(4),echoPoint=new Float32Array([0,0,0,30]),ripple=echoPoint.slice();
+  let lastCamera=null, transition=null, elapsed=0;
+  function pose(time, az, el, zoom, opt) {
     const stamp = Math.max(0, Math.min(lastSample, time * 48));
     const left = Math.floor(stamp), a = left * 16;
     const b = Math.min(lastSample, left + 1) * 16;
@@ -43,9 +45,37 @@ function createOcean(canvas, files) {
       camera[i] = track[a + i] + fraction * (track[b + i] - track[a + i]);
     }
     camera[15] = stamp / 48;
+    if(opt){
+      if(opt.preset==='ring'){
+        camera.set([.15, 12, 8, .78, 0,40,10.5,0],0);
+      }
+      if(opt.preset==='high'){
+        camera.set([4.1,-10,19,.67,.2,0,7.45,.03],0);
+      }
+      if(opt.preset==='deep'){
+        const [cx,cy,cz]=camera.subarray(8,11);
+        camera.set([cx+5,cy-15,cz-7,.72, cx,cy,cz+.2,-.04],0);
+      }
+      if(opt.preset==='reef'){
+        const [cx,cy,cz]=camera.subarray(8,11);
+        camera.set([cx-13,cy-6,cz-6,.67, cx,cy,cz,.05],0);
+      }
+      if(!opt.cover){
+        const phase=opt.clock;
+        const drift=opt.preset==='ring'?.15:.32;
+        camera[10]+=drift*Math.sin(phase*.71);
+        camera[11]+=.047*Math.sin(phase*.76);
+        camera[12]+=.096*Math.sin(phase*.53);
+      }
+      if(opt.cover&&canvas.width/canvas.height>1.1){
+        const shift=4.45;
+        camera[0]-=shift;camera[4]-=shift;
+      }
+    }
     if (az === 0 && el === 0 && zoom === 1) return;
     const x = camera[0] - camera[4], y = camera[1] - camera[5], z = camera[2] - camera[6];
-    const distance = Math.max(.01, Math.hypot(x, y, z) * zoom);
+    const minimum=opt?(opt.preset==='ring'?4.2:7.6):.3;
+    const distance = Math.max(minimum, Math.hypot(x, y, z) * zoom);
     const bearing = Math.atan2(x, -y) + az;
     const pitch = Math.min(1.45, Math.max(-1.45, Math.atan2(z, Math.hypot(x, y)) + el));
     const radius = distance * Math.cos(pitch);
@@ -53,8 +83,11 @@ function createOcean(canvas, files) {
     camera[1] = camera[5] - radius * Math.cos(bearing);
     camera[2] = camera[6] + distance * Math.sin(pitch);
     if (camera[14] >= 1.5) camera[2] = Math.max(.3, camera[2]);
+    else if(opt) camera[2] = Math.min(-.23, camera[2]);
   }
 
+  const brushes=new Map();
+  let ink=[],dirtyInk=true,sequence=0,segmentCount=0,brushKey='';
   function build() {
     // Half-float colour preserves the energy in the sun, caustics and spray.
     const hdr = gl.getExtension('EXT_color_buffer_float') ||
@@ -81,11 +114,14 @@ function createOcean(canvas, files) {
         gl.useProgram(id);
         gl.uniform4fv(passInfo.camera, camera);
         gl.uniform1f(passInfo.mirror, mirror);
+        gl.uniform4fv(passInfo.tide,tide);
+        gl.uniform4fv(passInfo.echo,echoPoint);
+        gl.uniform4fv(passInfo.ripple,ripple);
       };
     }
     const sky = pass('quad', 'sky'), relief = pass('mount'), sculpt = pass('model');
     const fish = pass('school'), spray = pass('speck'), wake = pass('wake'), ocean = pass('quad', 'sea');
-    const film = pass('quad', 'grade');
+    const film = pass('quad', 'grade'), thread=pass('thread');
     try {
       for (const [file, stage] of shaders) {
         if (!gl.getShaderParameter(stage, gl.COMPILE_STATUS))
@@ -101,6 +137,7 @@ function createOcean(canvas, files) {
         p.camera = location('camera[0]');
         p.mirror = location('mirror');
         p.res = location('res');
+        p.tide=location('tide');p.echo=location('echoPoint');p.ripple=location('ripple');
       }
     } catch (err) {
       for (const p of programs) gl.deleteProgram(p.id);
@@ -119,6 +156,15 @@ function createOcean(canvas, files) {
       gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(i, 4, gl.SHORT, true, 16, 8 * i);
     }
+    gl.bindVertexArray(null);
+    const inkVAO=gl.createVertexArray(),strokes=gl.createBuffer();
+    gl.bindVertexArray(inkVAO);gl.bindBuffer(gl.ARRAY_BUFFER,strokes);
+    for(let i=0;i<2;i++){
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,16*i);
+      gl.vertexAttribDivisor(i,1);
+    }
+    dirtyInk=true;
     gl.bindVertexArray(null);
     const noise = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
@@ -160,7 +206,7 @@ function createOcean(canvas, files) {
       gl.bindFramebuffer(fb, dst.frame);
       gl.viewport(0, 0, dst.w, dst.h);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.DEPTH_TEST);
       sky(mirror);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.enable(gl.DEPTH_TEST);
@@ -186,6 +232,20 @@ function createOcean(canvas, files) {
       }
       spray(mirror);
       gl.drawArrays(gl.POINTS, 0, 40000);
+      if(ink.length){
+        thread(mirror);gl.bindVertexArray(inkVAO);
+        if(dirtyInk){
+          const vertices=[];
+          for(const stroke of ink)for(let i=0;i<stroke.length;i++){
+            vertices.push(...stroke[Math.max(0,i-1)],...stroke[i]);
+          }
+          gl.bindBuffer(gl.ARRAY_BUFFER,strokes);
+          gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.DYNAMIC_DRAW);
+          segmentCount=vertices.length/8;dirtyInk=false;
+        }
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,segmentCount);
+        gl.bindVertexArray(null);
+      }
       gl.depthMask(true);
       gl.disable(gl.BLEND);
       gl.invalidateFramebuffer(fb, [gl.DEPTH_ATTACHMENT]);
@@ -220,6 +280,7 @@ function createOcean(canvas, files) {
     function dispose() {
       if (beauty) beauty.release();
       if (reflection) reflection.release();
+      gl.deleteVertexArray(inkVAO);gl.deleteBuffer(strokes);
       gl.deleteVertexArray(mesh);
       gl.deleteBuffer(vbo);
       gl.deleteBuffer(ibo);
@@ -231,11 +292,66 @@ function createOcean(canvas, files) {
   }
 
   let engine = build(), posed = false;
-  function draw(t, az = 0, el = 0, zoom = 1) {
-    pose(t, az, el, zoom);
+  function draw(t, az = 0, el = 0, zoom = 1, opt = null) {
+    pose(t, az, el, zoom, opt);
+    const key=opt&&!opt.cover?opt.preset:'';
+    if(key!==brushKey){brushKey=key;if(!brushes.has(key))brushes.set(key,[]);ink=brushes.get(key);dirtyInk=true}
+    tide.set(opt?[opt.clock,opt.light,opt.tint,1]:[0,0,0,0]);
+    if(opt) {
+      const dt=Math.max(0,opt.wall-elapsed);
+      elapsed=opt.wall;
+      echoPoint[3]+=dt;ripple[3]+=dt;
+      if(transition){
+        const k=Math.min(1,(performance.now()-transition.since)/1100);
+        const v=k*k*(3-2*k);
+        if((transition.from[14]<1.5)===(camera[14]<1.5)){
+          for(let j=0;j<14;j++) camera[j]=transition.from[j]*(1-v)+camera[j]*v;
+        }else transition=null;
+        if(k>=1)transition=null;
+      }
+    }else transition=null;
+    lastCamera=camera.slice();
     posed = true;
     if (engine) engine.render();
   }
+  draw.transition=()=>{
+    echoPoint[3]=ripple[3]=50;
+    if(lastCamera)transition={from:lastCamera,since:performance.now()};
+  };
+  draw.finishMove=()=>{transition=null};
+  draw.moving=()=>!!transition;
+  draw.erase=all=>{if(all)ink.length=0;else ink.pop();dirtyInk=true};
+  draw.drawStars=(x,y,start,spark)=>{
+    if(!brushKey)return;
+    if(start||!ink.length){ink.push([]);sequence++;if(ink.length>64)ink.shift()}
+    const stroke=ink[ink.length-1];
+    if(stroke.length>=640)return;
+    const hit=projectBrush(x,y,.71+.069*Math.sin(sequence*3.88)+.032*Math.sin(stroke.length*.099));
+    stroke.push([...hit.point,spark?1+sequence*.325+stroke.length:0]);
+    dirtyInk=true;
+  };
+  function projectBrush(x,y,depth){
+    // Project a tap along the exact lens ray, with a separate hit on the sea.
+    const pos=Array.from(camera.slice(0,3));
+    const f=pos.map((n,j)=>camera[4+j]-n),d=Math.hypot(...f);
+    for(let j=0;j<3;j++)f[j]/=d;
+    const len=Math.hypot(f[0],f[1]);
+    const right=[f[1]/len,-f[0]/len,0];
+    const up=[-f[2]*right[1],f[2]*right[0],len];
+    const a=camera[7],u=(2*x-1)*camera[3],v=(1-2*y)*camera[3]*canvas.height/canvas.width;
+    const r=u*Math.cos(a)-v*Math.sin(a),h=u*Math.sin(a)+v*Math.cos(a);
+    const dir=f.map((n,j)=>n+r*right[j]+h*up[j]);
+    return {point:pos.map((n,j)=>n+dir[j]*d*depth),pos,dir};
+  }
+  draw.pulse=(x,y)=>{
+    const {point:hit,pos,dir}=projectBrush(x,y,.72);
+    const sea=-pos[2]/dir[2];
+    if(camera[14]>1.5&&sea>0&&sea<190){
+       ripple.set([...pos.map((n,j)=>n+dir[j]*sea),0]);
+       if(hit[2]<0)hit.splice(0,3,...ripple.slice(0,3));
+    }
+    echoPoint.set([...hit,0]);
+  };
   function lost(event) {
     event.preventDefault();
     engine = null;

@@ -18,6 +18,15 @@ void main(){
         pos.y=abs(pos.y)+4.;
         pos.z+=2.*cos(a*2.4+id);
     }
+    if(liveView){
+        float f=echoPoint.w;
+        vec3 goal=echoPoint.xyz+vec3(cos(i*8.+t*2.),sin(i*9.+t*2.),sin(i*7.-t*2.))*2.4;
+        float k=smoothstep(.0,1.27,f)*(1.-smoothstep(1.35,4.8,f));
+        vec3 drift=goal-pos;
+        float w=k*step(r.y,.22)*.96;
+        pos+=w*drift;
+        a+=w*1.35;
+    }
     int idx=indices[gl_VertexID];
     vec3 u=points[idx];
     if(idx>4)u.y+=.11*sin(t*9.+i*7.);
@@ -29,5 +38,6 @@ void main(){
     float v=pow(sat(.5+.5*sin(2.7*t+15.*a+r.x*4.)),7.);
     light=abyss?mix(vec3(.002,.015,.027),vec3(.008,.093,.142),r.z):vec3(.26,.084,.012);
     light+=mix(ice,gold,abyss?step(.81,r.x):1.)*(idx==1?1.65:idx==0?.39:.083)*(.05+2.*v)*(abyss?.72:2.);
+    if(liveView)light+=gold*2.*contact(pos);
     if((abyss&&pos.z>0.)||(!abyss&&pos.z<0.)||gl_Position.w<2.5)gl_Position=vec4(2,2,2,1);
 }

@@ -13,7 +13,7 @@ void main(){
     if(m<=4){
         float bend=smoothstep(1.15,7.5,-v.x);
         float sway=t*1.72+.39*v.x;
-        float kick=bend*(1.+.42*smoothstep(7.,10.,t)*(1.-smoothstep(10.,14.,t)));
+        float kick=bend*(1.+.42*smoothstep(7.,10.,stageTime)*(1.-smoothstep(10.,14.,stageTime)));
         v.z+=1.32*kick*sin(sway)+.075*sin(sway*1.17);
         v.y+=.36*bend*cos(sway*.73);
         n.xz=rot(.49*kick*cos(sway)-.29*sin(sway)*sin(bend*PI))*n.xz;
