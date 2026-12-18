@@ -1,22 +1,19 @@
-// Each instance is one brush interval, with gl_VertexID expanding it to a soft strip.
-layout(location=0) in vec4 firstStar;
-layout(location=1) in vec4 lastStar;
-out vec2 coord;
-flat out float seed;
-flat out float extent;
-flat out float star;
+layout(location=0) in vec3 start;
+layout(location=1) in vec3 endPoint;
+layout(location=2) in vec4 tint;
+layout(location=3) in vec2 strand;
+out vec3 world;
+out vec2 st;
+out vec4 color;
 void main(){
-    vec3 a=firstStar.xyz,b=lastStar.xyz;
-    vec3 u=normalize(b-a+vec3(.00001,0.,0.));
-    vec3 v=normalize(cross(u,cam()-.5*(a+b)));
-    float endStep=gl_VertexID>=2?1.:0.;
-    float side=(gl_VertexID%2)==0?-1.:1.;
-    float w=clamp(distance(.5*(a+b),cam())*.015,.035,.6);
-    float dist=length(b-a);
-    seed=lastStar.w;
-    star=step(.5,seed);
-    extent=dist/w;
-    coord=vec2(mix(-extent-1.,1.,endStep),side);
-    vec3 pos=mix(a,b,endStep)+w*(u*(endStep*2.-1.)+v*side);
-    gl_Position=project(pos);
+ float u=float(gl_VertexID/2),side=float(gl_VertexID%2)*2.-1.;
+ vec4 a=project(start),b=project(endPoint);
+ color=tint;world=mix(start,endPoint,u);st=vec2(strand.y+u*length(start-endPoint),side);
+ if(max(a.w,b.w)<=uLimits.x){gl_Position=vec4(2,2,2,1);return;}
+ if(a.w<uLimits.x)a=mix(a,b,(uLimits.x-a.w)/max(.00001,b.w-a.w));
+ if(b.w<uLimits.x)b=mix(b,a,(uLimits.x-b.w)/max(.00001,a.w-b.w));
+ vec2 d=(b.xy/b.w-a.xy/a.w)*res;
+ vec2 n=length(d)<1e-5?vec2(0.,1.):vec2(-d.y,d.x)/length(d);
+ gl_Position=mix(a,b,u);
+ gl_Position.xy+=side*n*gl_Position.w/res*strand.x*max(1.,res.y*uTile.y/700.);
 }

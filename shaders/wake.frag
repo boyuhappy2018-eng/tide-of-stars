@@ -4,7 +4,7 @@ flat in float layer;
 in float opacity;
 out vec4 result;
 void main(){
-    if(opacity<=0.||wp.z<0.)discard;
+    if(opacity<=0.||clipped(wp)||(layer<90.&&wp.z<0.))discard;
     vec3 c;
     if(layer<90.){
         vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));

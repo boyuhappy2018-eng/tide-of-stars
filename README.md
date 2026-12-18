@@ -1,102 +1,70 @@
 # 星潮 · TIDE OF STARS
 
-[**在线驾驶星鲸**](https://boyuhappy2018-eng.github.io/tide-of-stars/)　·　[28 秒 4K 游戏预告](https://boyuhappy2018-eng.github.io/tide-of-stars/film/Flight.mp4)　·　[宽银幕序章](https://boyuhappy2018-eng.github.io/tide-of-stars/film/Tide-of-Stars.mp4)　·　[下载单文件网页](https://github.com/boyuhappy2018-eng/tide-of-stars/raw/refs/heads/main/index.html)　·　[下载 Blender 场景](https://github.com/boyuhappy2018-eng/tide-of-stars/raw/refs/heads/main/Tide-of-Stars.blend)
+[在线驾驶星鲸](https://boyuhappy2018-eng.github.io/tide-of-stars/)　·　[28 秒 4K 预告片](https://github.com/boyuhappy2018-eng/tide-of-stars/releases/download/v2.0.0/Astra-4K.mp4)　·　[单文件离线版](https://github.com/boyuhappy2018-eng/tide-of-stars/releases/download/v2.0.0/Tide-of-Stars.html)　·　[Blender 场景](https://github.com/boyuhappy2018-eng/tide-of-stars/raw/refs/heads/main/Tide-of-Stars.blend)
 
-[![星潮，一头身披星图的座头鲸跃出海面，背后是金色天文仪与日蚀](film/breach.jpg)](https://boyuhappy2018-eng.github.io/tide-of-stars/)
+[![星潮封面，星鲸跃出海面，身后是日食与黄铜星盘](film/astra.jpg)](https://boyuhappy2018-eng.github.io/tide-of-stars/)
 
-点 **驾驶星鲸**，星鲸会自行巡航。试试按 **S**，一路潜到发光的水母群里，再按 **W + 空格** 冲出海面。想从鲸的眼睛看世界，就按 **C**。
+选 **星海漫游**，星鲸会自动向前游。按 S 潜入深海，等青色能量弧亮起来，按住 W 和空格冲出水面。按 C 切换到鲸眼，长按 Q 听两头幼鲸从左右两侧回应。
 
-**Tide of Stars** is a real-time 3D whale flight game. Choose **驾驶星鲸** and steer with WASD, the arrow keys or a drag. Press **C** for first person, hold **Space** to boost and **E** to follow the gates. Switch to **自由飞行** with **G**, then sing with **Q** to call two companions.
+Tide of Stars is an original WebGL 2 flight game. Dive to store energy, break through the waves, and use your path to weave constellations. Start with **逐星之旅** for the three-act voyage or **星海漫游** for free flight. Use WASD, Space to surge, C to change cameras and P to open the photo studio.
 
-## 逐星挑战
+## 航线
 
-追着金色星门飞，蓝色的门提示后续路线。全程 16 道门、80 颗星珠，两次穿入深海再破水而出。每穿过一道门得 250 分，恢复冲刺能量。连续收集星珠最多获得 8 倍加分。左上角显示进度，顶部的箭头指向下一道门，旁边的上下箭头表示高度差。
+- **逐星之旅** 共三幕、九组星座、47 个节点。从金色星环的正面穿过，沿星流追向下一颗星。第一幕结束后解锁鲸群。穿过星盘中心，航程会接续为漫游。
+- **星轨竞速** 沿同一条航线计时，低于 175 秒获星冕 S，低于 235 秒获辉光 A，其余为微芒 B。全程关闭柔和引航且不切换漫游可获得纯净领航标记。符合条件的最快轨迹以 15 Hz 记录在当前浏览器，下次竞速可见幽灵鲸。
+- **无尽星潮** 持续生成新航段、变换天空色调。**星海漫游** 可以自由升潜和绘星。
+- **序章** 是按需载入的 28 秒实时演出。封面右下角另有新版 4K 预告片，使用同一套 WebGL 着色器和模型逐帧录制。
 
-| 动作 | 键盘与鼠标 | 触屏 |
-| --- | --- | --- |
-| 转弯、升降 | A / D 转弯，W 上升，S 下潜，方向键也可以 | 按住画面任意位置，向上、下、左、右拖动 |
-| 冲刺、减速 | 按住空格或 Shift 冲刺，X 减速 | 按住「冲刺」，松开恢复巡航 |
-| 改变视角 | C 循环，1 追尾，2 鲸眼，3 侧翼 | 点击右上角眼睛图标 |
-| 环视、调整距离 | 按住右键拖动，滚轮调节第三人称距离 | 可切换侧翼视角 |
-| 发出鲸歌 | Q 收集发声点周围 22 米内的星珠，冷却 4 秒 | 点击「鲸歌」 |
-| 找回航线 | 按住 E 自动转向下一道门，R 回到上一个检查点 | 按住「引航」，或在暂停菜单选「回到航线」 |
-| 暂停和调整画质 | Esc 或 P | 点击右上角暂停键 |
-| 其他 | H 隐藏界面，M 静音，F 全屏 | 右上角有声音和全屏按钮，具体取决于浏览器支持 |
-
-独立驾驶和使用引航的最快成绩分开保存在当前浏览器中。标签页失去焦点会自动暂停。低性能设备可在暂停菜单中选择「画质 · 流畅」。
-
-[![追尾视角，星鲸正驶向环绕日蚀的金色星门](film/flight.jpg)](https://boyuhappy2018-eng.github.io/tide-of-stars/)
-
-## 自由飞行
-
-按 **G** 或点击右上角的 **自由飞行** 收起航线，挑战计时也会暂停。按 **Q** 呼唤两头小鲸。它们有各自的转向、拍尾和游速，急转弯后会重新追上你。可以一直向水平方向飞行，垂直方向的活动范围约为水下 56 米至海面上方 84 米。远山和日蚀是跟随地平线的远景。点「回到航线」从上一道门继续。
-
-![两头小鲸在水母群中回应鲸歌](film/pod.jpg)
-
-## 观景绘星
-
-从封面选择 **观景绘星**。底部六个机位分别是深海、随游、破海、鲸背、凌空和星盘。每个机位都可以停留，鱼群、鲸鳍、潮汐和星盘会继续运动。
-
-| 想做什么 | 操作 |
+| 动作 | 键鼠 |
 | --- | --- |
-| 换一个视角 | 拖动环视，滚轮或双指缩放。点击左下方轨道图标自动环绕 |
-| 唤起鱼群和光环 | 轻点画面。触点的横向位置会改变音高，点在海面上还会泛起涟漪 |
-| 绘制立体星座 | 选择右上方的「绘星」并拖动。点「完成」后再旋转镜头。每个机位分别保留本次会话的笔画 |
-| 调色与慢动作 | 右上方滑杆图标可以选择湛蓝、紫夜或琥珀，调整辉光和 0.1× 至 2× 时间流速 |
-| 收藏画面 | 按空格定格，调整构图，点击相机图标保存无界面 PNG |
+| 升降、转向 | W / S、A / D 或方向键，也可拖动 |
+| 冲刺、减速 | 空格或 Shift、X |
+| 翻滚 | 双击 A / D 或按 R |
+| 声呐、鲸歌 | 轻按 Q 发出半径 28 米的回声。长按 0.6 秒召唤幼鲸 |
+| 视角 | C 循环，1 追尾、2 鲸眼、3 侧翼。右键拖动环视，滚轮调距 |
+| 漫游、织星、拍照 | G 切换航线，T 开关飞行轨迹，P 冻结和拍照 |
+| 其他 | Esc 暂停，H 隐藏仪表，M 静音，F 全屏 |
 
-键盘支持 **1–6** 切换机位、**D** 绘星、**R** 复位、**H** 隐藏界面、**S** 保存画面、**M** 静音、**F** 全屏。点击左上角回到封面。刷新网页会清空绘星记录。
+触屏可使用左下摇杆和右下按钮。也可上下滑动升潜，长按画面冲刺。标准手柄左摇杆驾驶，右摇杆环视，RT 冲刺，LT 减速，B 鲸歌，X 翻滚，Y 换视角。
 
-![深海鱼群、鲸尾与水面光束](film/ascent.jpg)
+## 显示和拍照
 
-## 打开方式
+封面右上角或飞行中按 Esc 可打开设置。默认按实时帧率调整内部渲染分辨率。所有档位都使用源模型的全精度几何，主鲸与幼鲸各 130,972 个三角面，四组天文仪共 82,024 个三角面。金色星珠和喉褶有真实几何。
 
-直接访问[网页](https://boyuhappy2018-eng.github.io/tide-of-stars/)，或把 [index.html](index.html) 下载到电脑后双击打开。离线文件内含三维模型、着色器、镜头和音乐，不需要包管理器或本地服务器。请使用支持 WebGL 2、硬件加速与 DecompressionStream 的现代浏览器。手机可竖屏操作，横屏能看到更完整的宽银幕构图。
+- **极致** 和 **无上限电影级** 均采用全尺寸反射与折射、默认 4096² 皮肤和地形贴图。可单独调整贴图尺寸和抗锯齿。电影级默认使用当前颜色及深度格式共同支持的最高 MSAA。
+- **SSAA** 从 50% 一直到浏览器报告的纹理、渲染缓冲和视口上限，按物理像素计算。在 1920 × 1080 原生屏幕上设 200% 即以 3840 × 2160 渲染并下采样。高倍率和 MSAA 会叠加显存开销。硬件支持的单一尺寸不保证所有附件能同时放入显存。
+- **绘星暗房** 支持环绕、视角、散景、色调、恢复后的飞行速率和笔触深度。画笔投射到相机周围的三维球面，星图留存在本机，也可导出 JSON 或复制分享链接。PNG 以带重叠边界的分块视锥渲染，支持原生、4K、5K、8K 和硬件上限，保持当前构图比例。
 
-封面右上角的 [4K 游戏预告](film/Flight.mp4) 展示自由飞行、鲸群、鲸眼视角和穿越星门。它用游戏模拟器产生的轨迹和相同的着色器离线渲染，隐藏了操作界面，分辨率为 3840 × 2160。
+## 开发与验证
 
-「看序章」播放可转动镜头的实时三维短片，另有 [3840 × 1600 宽银幕版本](film/Tide-of-Stars.mp4)。两支影片均为 28 秒、24 fps，使用同一首原创配乐和 48 kHz 立体声音轨。网页内的 MP4 链接需要联网。下载完整仓库后，可以直接打开 film 目录中的两支影片。
-
-## 从模型到画面
-
-- [座头鲸](studio/whale.py) 由截面曲线生成，腹褶、胸鳍、眼睛和星纹都是独立几何结构。[天文仪](studio/orrery.py) 含多组可分别旋转的金属轨道。两者合计 212,996 个三角面。
-- [飞行模拟](studio/flight.js) 以每秒 120 步计算空间位置、升降、转弯、跟随镜头、星门判定与鲸群运动。[驾驶界面](studio/helm.js) 处理键鼠、触控、时间和得分。模拟步长独立于显示帧率。
-- [WebGL 渲染器](studio/player.js) 使用 [GLSL](shaders/) 绘制水下焦散、极光、日冕、山脊、鱼群和光迹。海面单独渲染镜像视角，再根据波纹扰动反射。绘星笔触沿相机射线写入世界坐标。
-- [游戏与观景模式的环境声](studio/ambient.js) 根据深度与触点实时合成。影片的[配乐与拟音](studio/score.py) 使用数值合成生成弦乐、铜管、鲸声和浪花。
-- [Blender 场景](Tide-of-Stars.blend) 保存了可编辑的鲸、形态键、星盘、海面、灯光与 672 帧时间线。打开时位于第 529 帧，切至渲染视图可查看 Cycles 材质。它与网页共用主要模型和[分镜](studio/voyage.py)，各自独立实现材质、水面和天空，画面会有差异。
-- [影片渲染器](studio/render.cpp) 在 macOS 上离屏运行同一套着色器。每帧使用两个时间采样。序章以 4800 × 2000 绘制后缩至宽银幕尺寸。游戏预告以 [48 Hz 回放数据](studio/replay.js) 驱动 4K 画面。
-
-![极光下的鲸鱼、流星与日蚀](film/eclipse.jpg)
-
-## 重新生成
-
-在项目根目录运行。仅浏览作品无需执行以下步骤。构建脚本会重新写入同名资源，请先保存自己的修改。
+使用 Node.js 22+、Python 3 和支持 WebGL 2 的浏览器。源模型及网页构建产物都在仓库中。只想运行游戏时可以直接使用 Pages 或单文件离线版。
 
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-mkdir -p build
-python studio/pack.py
-python studio/voyage.py
-python studio/score.py build/score.wav
-python studio/package_web.py
+npm ci
+npm run meshes
+npm run build
+npm run dev
 ```
 
-使用 Blender 4.5 LTS 重建可编辑场景。将下方的 blender 换为本机可执行文件路径即可。
+本地服务地址为 [127.0.0.1:8467](http://127.0.0.1:8467/)。修改 src/ 或 shaders/ 后重新运行构建。网页运行时按需读取 web/sculpture.tos，解压后与 assets/sculpture_v2.bin 逐字节一致。需要离线使用时运行 npm run offline，打开 offline/Tide-of-Stars.html。
 
 ```sh
-blender --background --factory-startup --python studio/atelier.py
+npm test
+npx playwright install chromium
+npm run offline
+npm run e2e
+TEST_8K=1 npm run e2e
 ```
 
-在装有 Xcode Command Line Tools、Node.js、宋体和 Baskerville 字体的 Mac 上重建影片。可添加 `--draft --out build/draft.mp4` 快速预览。
+浏览器测试可用 CHROME_PATH 指定 Chrome 可执行文件。检查范围包括三幕通关、相机定位、声呐、音频回收、控制状态、HUD 尺寸、GPU 计时和实际 PNG 导出。浏览器截图保存在 test-results 中。模拟触摸屏使用本机 GPU。
+
+## 影像工作流
+
+使用本机 FFmpeg 和 Playwright 录制新版 4K 预告。可先运行关键帧预览。脚本不会覆盖同名原片。
 
 ```sh
-clang++ -std=c++17 -O3 studio/render.cpp -framework OpenGL -o build/render
-python studio/film.py
-python studio/film.py --game
+node tools/cinema/capture.mjs --proof
+node tools/cinema/capture.mjs
 ```
 
-执行 `node --test studio/flight.test.js` 可验证不同帧率下的运动、出入水面、鲸歌范围、暂停、恢复、鲸群跟随和全航线通关。
-
-网页的可编辑入口是 [studio/theatre.html](studio/theatre.html)。修改界面、音效或着色器后，运行 `python studio/package_web.py` 更新单文件网页。
+原版两部 4K 影片保存在 [首版影像典藏](https://github.com/boyuhappy2018-eng/tide-of-stars/releases/tag/v1.0-cinema)。如只需最新版本可使用浅克隆。Blender 4.5 场景生成入口在 tools/cinema/atelier.py。旧版 macOS OpenGL 离线制片工具单独存放在 tools/cinema 下，其着色器和模型可从 v1.0-cinema 归档中恢复至 build/legacy。

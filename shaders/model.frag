@@ -1,99 +1,62 @@
-uniform vec4 calf;
-in vec3 world;
-in vec3 norm;
-in vec3 local;
-flat in int matId;
+in vec3 world,norm,local,axis;
+in vec2 st;
+in float occlusion,charge;
+flat in int material,section;
+uniform int instanceId;
+uniform sampler2D inkMap,detailMap;
 out vec4 result;
-float flakes(vec3 p){
-    vec3 j=floor(p);
-    float q=field(j);
-    vec3 d=fract(p)-.5;
-    return smoothstep(.79,.97,q)*exp(-dot(d,d)*29.);
-}
 void main(){
-    if(!abyss&&world.z<0.&&(!sailing||mirror<0.)) discard;
-    vec3 n=normalize(norm),v=normalize(cam()-world);
-    if(dot(n,v)<0.)n=-n;
-    float rim=1.-sat(dot(n,v));
-    vec3 L=abyss?normalize(vec3(.29,.46,1.)):normalize(sun+vec3(-1,0,4)-world);
-    vec3 R=reflect(-v,n);
-    vec3 col;
-    int m=matId;
-    if(m<=4){
-        vec3 p=local;
-        vec3 a=vec3(p.x*.59,p.y,p.z);
-        float f=f3(a*2.8+.4);
-        float g=f3(a*10.+2.4*f);
-        float leather=field(a*78.);
-        float grain=field(a*193.);
-        float pat=smoothstep(.46,.82,f+.45*g-.145);
-        n=normalize(n+.021*(leather-.5)+.048*(g-.5));
-        vec3 back=mix(vec3(.003,.012,.041),vec3(.027,.21,.315),pat*.87);
-        back+=vec3(.005,.019,.081)*smoothstep(.32,.88,g);
-        float pale=smoothstep(.68,.9,g*.6+.34*leather+.20*f);
-        back+=vec3(.09,.19,.22)*pale;
-        vec3 skin=m==0?back:(m==1?mix(vec3(.081,.137,.18),vec3(.44,.46,.46),pat*.72+g*.26):vec3(.002,.005,.012));
-        skin*=.63+.45*grain+.25*leather;
-        float side=sat(dot(n,normalize(vec3(-.15,-.7,.76))));
-        float key=sat(dot(n,L));
-        float sky=sat(.5+.5*n.z);
-        vec3 skyLight=vec3(.084,.24,.46)*(.20+side*.93)+vec3(.062,.13,.23)*sq(1.-sky);
-        col=skin*(skyLight+key*(abyss?vec3(.26,.83,1.24):vec3(1.25,.68,.35)));
-        // Dappled light and drifting luminous plankton in the animal's skin
-        float wave=fbm(p.xy*1.45+p.z+vec2(.42*t,-.36*t));
-        float line=1.-abs(2.*field(p*2.6+wave*3.+t*.46)-1.);
-        if(abyss)col+=vec3(.049,.22,.34)*pow(line,13.)*sky*(.24+pat);
-        float flow=f3(a*1.43+vec3(.21*t,0.,0.));
-        float river=pow(1.-abs(2.*flow-1.),14.);
-        float flecks=flakes(p*5.)+.74*flakes(p*13.)+.43*flakes(p*31.);
-        if(m==0)col+=vec3(.05,.36,.58)*river*(.05+pat*.33)+
-          mix(ice,gold,smoothstep(.33,.61,flow))*flecks*(.23+1.94*pat+river*4.1);
-        float spec=sat(dot(R,normalize(vec3(-.3,-.8,1.))));
-        float hard=pow(spec,82.)*.46+pow(sat(dot(R,L)),50.)*1.35;
-        vec3 edge=mix(vec3(.055,.49,.73),vec3(1.65,.66,.175),abyss?0.:smoothstep(-.2,.85,n.z));
-        col+=vec3(.08,.28,.48)*(.11+.52*g)*pow(sat(R.z),5.);
-        col+=vec3(.42,.79,1.)*hard*(.32+g)+edge*pow(rim,3.4)*(.23+.45*sky+.87*key);
-        if(m<2){
-            float occl=exp(-pow(length((local-vec3(.85,sign(local.y)*1.63,-.43))*vec3(.46,.8,1.31)),2.));
-            col*=1.-.79*occl;
-            col+=vec3(.008,.035,.097)*sq(rim);
-        }
-        if(m==2)col*=.25;
-        if(m==3)col=vec3(1.,.53,.15)*(3.8+2.*g);
-        if(m==4)col=mix(vec3(.9,.28,.07),vec3(1.,.77,.28),g)*(2.3+2.*sin(.9*p.x+2.*t)+1.1*river);
-        if(abyss){
-            float fog=1.-exp(-.023*length(world-eye));
-            col=mix(col,vec3(.007,.069,.155)*(.45+sky*1.2),fog);
-        }else{
-            col+=vec3(.08,.31,.34)*exp(-abs(world.z)*1.8);
-        }
-    }else{
-        float light=sat(.27+.73*dot(n,normalize(vec3(-.43,-.38,.92))));
-        float ring=pow(sat(dot(R,normalize(vec3(.46,-.6,.8)))),14.);
-        float shine=.15+.7*light+1.7*sq(rim)+2.5*ring+1.2*pow(abs(R.z),9.);
-        col=gold*shine*(m==5?.35:1.18);
-        if(m==7)col=vec3(1.,.65,.26)*(3.1+blaze()*2.);
-        if(m==8)col=vec3(.012,.11,.24)*shine+sq(rim)*vec3(.2,.53,.74);
-        col+=vec3(.042,.057,.07);
-    }
-    if(liveView){
-        float beat=contact(world);
-        col+=mix(ice,gold,.42+.38*sin(6.*local.x))*(.15+sq(rim)+.45*float(m>=3))*beat;
-        if(m==3||m==4||m==7)col*=1.+tide.y*.81+beat*4.;
-    }
-    if(sailing&&m<5){
-        float immersion=1.-smoothstep(-1.3,1.3,world.z);
-        float above=smoothstep(-2.,4.,eye.z);
-        col=mix(col,vec3(.007,.139,.21)+.37*col,immersion*above*.77);
-        col+=vec3(.011,.068,.09)*smoothstep(0.,3.,world.z)*(1.-above);
-        col+=vec3(.45,.89,1.)*exp(-sq(world.z/.19))*.88;
-        col+=ice*helm.y*(pow(rim,3.)*.74+float(m>=3));
-        if(mirror>0.&&eventFX.z<.5)col+=vec3(.015,.066,.11)*pow(sat(n.z),2.)*(.3+field(local*2.2));
-        if(m==0)col*=vec3(.85,.87,.97);
-    }
-    if(calf.w>.0){
-        col+=mix(vec3(.1,.33,.54),vec3(.49,.186,.051),step(.59,calf.w))*(sq(rim)+.21);
-        col=mix(col,vec3(.011,.055,.117),smoothstep(19.,81.,length(eye-world))*.74);
-    }
-    result=vec4(col,1.);
+ if(clipped(world))discard;
+ vec3 n=normalize(norm),v=normalize(cam()-world);
+ float wet=1.-smoothstep(-1.2,1.2,world.z),r=1.-sat(dot(v,n));
+ vec3 key=normalize(mix(normalize(sun-world+vec3(-1.,0.,6.)),vec3(.29,.46,.89),wet));
+ float dist=length(cam()-world);
+ if(instanceId==3){
+   result=vec4(ice*(.07+2.2*sq(r)+.17*sq(sin(world.z*11.+t*6.))),1.);return;
+ }
+ vec3 c;
+ if(material<5){
+   vec4 pigment=texture(inkMap,st),detail=texture(detailMap,st);
+   vec3 tangent=normalize(axis-n*dot(n,axis)+vec3(.0001));
+   n=normalize(n+mat3(tangent,cross(n,tangent),n)*vec3(detail.xy-.5,0.));
+   float throat=smoothstep(.247,.297,abs(st.y-.5)+.034*sin(5.*st.x)-.114*(1.-smoothstep(.34,.75,st.x)));
+   bool foil=section==4||section==5;
+   float pale=material==1?1.:0.;
+   vec3 base=mix(pigment.rgb,vec3(.16,.265,.312)*detail.z,pale);
+   float shade=sat(.47+.53*n.z),diffuse=sat(dot(n,key));
+   vec3 fill=vec3(.16,.38,.66)*(.21+.69*shade)+vec3(.066,.17,.22)*(1.-shade);
+   c=base*(fill+diffuse*mix(vec3(.93,.63,.41),vec3(.19,.92,1.2),wet))*occlusion;
+   vec3 h=normalize(key+v);
+   float variance=dot(fwidth(n),fwidth(n));
+   float rough=clamp(pigment.a+variance*.6,.32,1.);
+   float spec=pow(sat(dot(n,h)),mix(115.,12.,rough))*(1.-rough);
+   vec3 edge=mix(ice,vec3(1.,.59,.27),shade*(1.-wet));
+   c+=vec3(.048,.195,.43)*pow(shade,3.)*.62+edge*spec*.28;
+   c+=edge*pow(r,3.7)*(.13+.48*diffuse+.22*uWhaleMotion.w);
+   float wave=texture(noiseMap,local.xy*.035+local.z*.021+vec2(.016,-.011)*t).g;
+   c+=ice*pow(sat(1.-abs(2.*wave-1.)),10.)*wet*.12*shade;
+   if(material==2)c*=.071;
+   c=min(c,vec3(.67));
+   vec3 vein=instanceId==1?uCalfA.rgb:instanceId==2?uCalfB.rgb:
+      mix(vec3(.14,.72,1.),vec3(1.,.56,.16),smoothstep(-.62,.62,sin(st.y*34.+st.x*8.)));
+   if(material==0&&section==1)c+=vein*detail.a*(1.14+.46*sin(15.*st.x-1.7*t)+.45*uWhaleMotion.w);
+   if(material==4)c=vein*(2.6+.85*sin(local.x*1.6+t*2.));
+   if(foil){
+     float thickness=.08+.76*sin(PI*st.y)*(1.-.7*st.x);
+     c+=scatterSSS(n,v,key,thickness)*mix(vec3(.17,.61,.89),vec3(1.,.46,.18),1.-wet);
+   }
+   c+=ice*caustic(world)*wet*(.11+.74*shade);
+   if(material==3)c=section==12?vein*(3.46+.8*sin(t*2.+local.x)):vec3(3.4,1.67,.24);
+   c+=vec3(.19,.76,.98)*exp(-sq((world.z-surfaceAt(world.xy))/.115));
+ }else{
+   vec3 R=reflect(-v,n);
+   float shine=.23+.74*sat(dot(n,normalize(vec3(-.43,-.36,.93))))+.95*sq(r)+1.37*pow(abs(R.z),9.);
+   c=gold*shine*(material==5?.49:1.13)+vec3(.033,.043,.065);
+   if(material==7)c=vec3(1.,.64,.26)*(3.65+blaze()*2.);
+   if(material==8)c=vec3(.024,.125,.247)*shine+ice*sq(r);
+   c*=.86+charge*(1.3+uMood.z);
+ }
+ c+=contact(world)*ice*(.3+sq(r));
+ c=mix(c,vec3(.005,.058,.107),wet*(1.-exp(-.014*max(0.,dist-14.))));
+ result=vec4(c,1.);
 }

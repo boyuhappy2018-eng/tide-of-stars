@@ -8,3 +8,10 @@ __pycache__/
 
 .venv/
 renders/
+
+/node_modules/
+/test-results/
+/dist/
+/offline/
+
+/film/*.mp4

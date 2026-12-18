@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#030914">
+<meta name="description" content="星潮 · 驾驶一头星鲸，穿越发光的海底峡谷，用飞行轨迹连起星座，飞入日食星盘。">
+<meta property="og:image" content="https://boyuhappy2018-eng.github.io/tide-of-stars/film/astra.jpg">
+<title>星潮 · TIDE OF STARS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='23' fill='%2308162d' stroke='%23ffd994' stroke-width='3'/%3E%3Cpath d='M30 3L34 25L49 30L34 34L30 57L26 34L11 30L26 25Z' fill='%23ffd994'/%3E%3C/svg%3E">
+<!--styles-->
+</head>
+<body>
+<canvas id="ocean" tabindex="0" aria-label="星潮三维海洋"></canvas>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 10h4l5-5v14l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 10h4l5-5v14l-5-5H3zM16 9l6 6m0-6l-6 6"/></symbol>
+<symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h11m4 0h3"/><circle cx="10" cy="7" r="2.4"/><circle cx="16" cy="17" r="2.4"/></symbol>
+<symbol id="i-view" viewBox="0 0 24 24"><path d="M2 12q10-14 20 0Q12 26 2 12Z"/><circle cx="12" cy="12" r="3.4"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="2.5"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+<symbol id="i-go" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="i-echo" viewBox="0 0 24 24"><path d="M2 11v2m4-6v10M10 3v18m4-14v10m4-8v6m4-4v2"/></symbol>
+<symbol id="i-burst" viewBox="0 0 24 24"><path d="m4 14 8-9 8 9M6 19l6-7 6 7"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1Q13 11 23 12 13 13 12 23 11 13 1 12 11 11 12 1Z"/></symbol>
+<symbol id="i-loop" viewBox="0 0 24 24"><path d="M20 9a8 8 0 1 0 0 7M20 3v6h-6"/></symbol>
+</defs></svg>
+<main id="cover">
+<header><div class="edition"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16"/><ellipse cx="24" cy="24" rx="23" ry="7" transform="rotate(-35 24 24)"/><path d="m24 10 2.3 11.7L38 24l-11.7 2.3L24 38l-2.3-11.7L10 24l11.7-2.3Z" fill="currentColor"/></svg>ASTRA <i></i> VOL. 02</div>
+<nav><button data-action="mute" aria-label="音乐" title="音乐 M" class="icon"><svg aria-hidden="true"><use href="#i-sound"/></svg></button><button data-action="full" title="全屏 F" aria-label="全屏" class="icon fullscreen"><svg aria-hidden="true"><use href="#i-full"/></svg></button><button data-action="options" aria-label="画质与声音" title="画质与声音" class="icon"><svg aria-hidden="true"><use href="#i-tune"/></svg></button></nav></header>
+<div id="hero">
+<div class="eyebrow">A CELESTIAL ODYSSEY</div>
+<h1>星<svg aria-hidden="true"><use href="#i-star"/></svg>潮</h1><div class="english">TIDE OF STARS</div>
+<div class="motto">潜入深海，乘潮跃向群星。</div>
+<div id="menu">
+<button data-action="story" class="primary"><span>逐星之旅</span><small>STORY</small><svg aria-hidden="true"><use href="#i-go"/></svg></button>
+<button data-action="free" class="secondary"><span>星海漫游</span><small>FREE FLIGHT</small><svg aria-hidden="true"><use href="#i-go"/></svg></button>
+<div class="twins"><button data-action="trial">星轨竞速</button><b>✦</b><button data-action="endless">无尽星潮</button></div>
+</div>
+<div id="best"></div>
+</div>
+<footer><button data-action="film"><span class="play">▷</span> 观看序章 <small>00:28</small></button>
+<a href="https://github.com/boyuhappy2018-eng/tide-of-stars/releases/download/v2.0.0/Astra-4K.mp4" target="_blank" rel="noopener">4K 预告片 ↗</a></footer>
+</main>
+<section id="flight" hidden>
+<div id="mission"><div id="journey"></div><div id="points"></div><div id="chain"></div></div>
+<nav id="flightActions">
+<button data-action="view" class="icon" aria-label="切换视角" title="切换视角 C"><svg aria-hidden="true"><use href="#i-view"/></svg></button><button data-action="photo" class="icon" aria-label="拍照" title="拍照 P"><svg aria-hidden="true"><use href="#i-photo"/></svg></button><button data-action="back" class="icon" aria-label="暂停与设置" title="暂停与设置 Esc"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
+</nav>
+<div id="bearing" hidden><svg viewBox="0 0 32 32"><path d="M16 3 28 26 16 20 4 26Z" fill="currentColor"/></svg><span></span></div>
+<div id="instrument">
+<svg id="arc" viewBox="0 0 184 42"><path d="M4 34Q92 -24 180 34"/><path id="energy" pathLength="100" d="M4 34Q92 -24 180 34"/><path id="charge" pathLength="100" d="M16 36Q92 -10 168 36"/></svg>
+<div id="meter"><span id="speed"></span><span id="alt"></span></div><div id="medium"></div>
+</div>
+<div id="hint"></div>
+<div class="touch" id="stick"><span></span></div>
+<div class="touch" id="thumb">
+<button class="icon" data-action="roll" aria-label="翻滚"><svg aria-hidden="true"><use href="#i-loop"/></svg></button>
+<button class="icon" data-action="trail" aria-label="织星"><svg aria-hidden="true"><use href="#i-star"/></svg></button>
+<button id="song" data-hold="KeyQ" aria-label="轻触声呐，长按鲸歌"><svg aria-hidden="true"><use href="#i-echo"/></svg><span>鲸歌</span></button>
+<button data-hold="Space" aria-label="冲刺"><svg aria-hidden="true"><use href="#i-burst"/></svg><span>冲刺</span></button></div>
+</section>
+<section id="pause" class="panel" hidden>
+<div class="eyebrow">TIDE OF STARS</div>
+<h2 id="caption">航行暂停</h2>
+<div class="buttons"><button class="primary" data-action="resume">继续</button><button data-action="photo">拍照</button><button data-action="home">主菜单</button></div>
+<div class="buttons" id="switches"><button data-action="switch">切换航线</button><button data-action="trail">织星</button></div>
+<h3>图形与声音</h3>
+<label>画质<select id="tier" data-setting><option value="auto">自适应</option><option value="low">轻盈</option><option value="ultra">极致</option><option value="cinema">无上限电影级 · Uncapped Cinema</option></select></label>
+<label>超采样 SSAA <output id="ratio"></output><input id="ssaa" data-setting type="range" min="50" step="1"></label>
+<div class="buttons ratios"><button data-ratio="50">50%</button><button data-ratio="100">100%</button><button data-ratio="150">150%</button><button data-ratio="200">200%</button><button data-ratio="300">300%</button></div>
+<label>抗锯齿<select id="samples" data-setting></select></label><label>纹理与地形<select id="atlas" data-setting></select></label>
+<div id="pixels"></div><div id="limit"></div>
+<label>反转 Y<input id="invert" type="checkbox" data-setting></label>
+<label>柔和引航<input id="assist" type="checkbox" data-setting></label>
+<label>混音<input id="mix" type="range" min="0" max="1" step=".01" data-setting></label>
+<div id="manual"></div></section>
+<section id="photo" class="panel" hidden>
+<div class="eyebrow">STELLAR STUDIO</div><h2>绘星暗房</h2><div class="buttons">
+<button data-action="photo">继续飞行</button><button data-action="brush" id="brush">画笔</button></div>
+<label>视角<input id="photoFov" type="range" min=".2" max="1.9" step=".01"></label>
+<label>环绕距离<input id="range" type="range" min="6" max="190"></label>
+<label>电影散景<input id="dof" type="range" min="0" max="1" step=".01"></label>
+<label>色调<select id="palette"><option value="0">湛蓝</option><option value="-1">紫夜</option><option value="1">琥珀</option></select></label>
+<label>飞行速率<input id="rate" type="range" min=".1" max="2" step=".1"></label>
+<label>绘星深度<input id="depth" type="range" min="5" max="300"></label>
+<div class="buttons"><button data-action="undo">撤销</button><button data-action="clear">清空</button>
+<button data-action="json">JSON</button><button data-action="share">分享</button></div><div class="buttons">
+<select id="choice"></select><button class="primary" data-action="export">导出 PNG</button></div></section>
+<section id="film" hidden><button data-action="back">暂停</button><button data-action="home">跳过序章</button></section>
+<aside id="toast" hidden></aside>
+<div id="error" hidden></div>
+<!--entry-->
+</body></html>

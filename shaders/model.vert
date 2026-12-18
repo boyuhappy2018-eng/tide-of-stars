@@ -1,53 +1,41 @@
-layout(location=0) in vec4 xyzM;
-layout(location=1) in vec4 nG;
-uniform vec4 calf;
-uniform vec4 gait;
-out vec3 world;
-out vec3 norm;
-out vec3 local;
-flat out int matId;
-vec3 podRotation(vec3 v){
-    v.yz=rot(gait.y)*v.yz;
-    v.xz=rot(gait.z)*v.xz;
-    v.xy=rot(gait.w)*v.xy;
-    return v;
-}
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 attributes;
+layout(location=2) in vec3 normal;
+layout(location=3) in vec2 texcoord;
+layout(location=4) in vec4 tangent;
+uniform float meshScale;
+uniform int instanceId;
+uniform vec4 instancePos,instanceQuat,instanceMotion;
+uniform int ringIndex;
+out vec3 world,norm,local,axis;
+out vec2 st;
+out float occlusion,charge;
+flat out int material,section;
 void main(){
-    int m=int(round(xyzM.w*127.996));
-    matId=m;
-    vec3 v=xyzM.xyz*(m<=4?9.:1.5);
-    vec3 n=nG.xyz;
-    local=v;
-    if(m<=4){
-        float bend=smoothstep(1.15,7.5,-v.x);
-        bool follower=calf.w>.0;
-        float lean=follower?gait.y:bank;
-        float stroke=follower?gait.x:sailing?helm.z:t*1.72;
-        float sway=stroke+.39*v.x;
-        float kick=bend*(1.+.42*smoothstep(7.,10.,stageTime)*(1.-smoothstep(10.,14.,stageTime)));
-        v.z+=1.32*kick*sin(sway)+.075*sin(sway*1.17);
-        v.y+=.36*bend*cos(sway*.73);
-        if(sailing){
-            v.y+=2.62*lean*bend;
-            n.xy=rot(-.61*lean*sin(bend*PI))*n.xy;
-        }
-        n.xz=rot(.49*kick*cos(sway)-.29*sin(sway)*sin(bend*PI))*n.xz;
-        float wing=smoothstep(1.67,4.8,abs(v.y))*(1.-smoothstep(2.9,4.6,-v.x));
-        v.z+=wing*.97*sin(stroke*.7151+.21*v.x+1.42);
-        n.yz=rot(.27*wing*sign(v.y)*sin(stroke*.7151+.21*v.x+1.42))*n.yz;
-        if(follower){
-            world=podRotation(v)*calf.w+calf.xyz;
-            norm=podRotation(n);
-        }else{
-            world=whaleRot(v)+origin;
-            norm=whaleRot(n);
-        }
-    }else{
-        float group=round(nG.w*127.996);
-        float angle=t*(group==1.?-.057:(group==2.?.083:.035));
-        v.xz=rot(angle)*v.xz;n.xz=rot(angle)*n.xz;
-        world=sun+v*(sailing?54.:14.5);norm=n;
-    }
-    gl_Position=project(world);
-    if(m>=5&&abyss)gl_Position=vec4(2,2,2,1);
+ vec3 p=local=pos*meshScale;
+ vec3 n=normal,a=tangent.xyz;
+ section=int(attributes.z+.5);material=int(attributes.x+.5);occlusion=attributes.y/255.;st=texcoord;charge=0.;
+ if(material<5){
+   vec4 motion=instanceId==0?uWhaleMotion:instanceMotion;
+   vec4 orientation=instanceId==0?uWhaleQuat:instanceQuat;
+   float flex=smoothstep(1.15,7.5,-p.x);
+   float phase=motion.x+.39*p.x;
+   float sway=.78+.46*min(1.,uWhalePos.w/21.)+.25*motion.w;
+   p.z+=sway*flex*sin(phase)+.075*sin(phase*1.17)+flex*motion.z;
+   p.y+=flex*(2.31*motion.y+.31*cos(phase*.73));
+   n.xy=rot(-.55*motion.y*sin(flex*PI))*n.xy;
+   n.xz=rot(.42*flex*cos(phase)-.29*sin(phase)*sin(flex*PI))*n.xz;
+   float wing=smoothstep(1.67,4.8,abs(local.y))*(1.-smoothstep(2.9,4.6,-p.x));
+   float flap=sin(motion.x*.7151+.21*p.x+1.42);
+   p.z+=wing*.97*flap;
+   n.yz=rot(.27*wing*sign(p.y)*flap)*n.yz;
+   world=qRotate(orientation,p)*(instanceId==0?1.:instancePos.w)+(instanceId==0?origin:instancePos.xyz);
+   norm=qRotate(orientation,n);axis=qRotate(orientation,a);
+ }else{
+   float angle=uAstrolabeRot[ringIndex];
+   charge=uAwake[ringIndex];
+   p.xz=rot(angle)*p.xz;n.xz=rot(angle)*n.xz;
+   world=sun+p*uAstrolabePos.w;norm=n;axis=a;
+ }
+ gl_Position=project(world);
 }

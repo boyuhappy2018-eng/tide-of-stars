@@ -1,7 +1,9 @@
+in vec3 world;
 in vec2 st;
 flat in float alpha;
 out vec4 result;
 void main(){
+    if(clipped(world))discard;
     bool activeGate=alpha>0.;
     vec3 hue=activeGate?mix(vec3(1.,.34,.055),vec3(1.,.72,.26),.5+.5*sin(st.x*25.13+t*3.)):vec3(.21,.83,1.);
     float d=st.y,a=st.x*TAU;

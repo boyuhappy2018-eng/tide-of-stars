@@ -22,12 +22,12 @@ vec3 depths(vec3 d){
     base+=vec3(.017,.215,.37)*(.07+bands*1.55)*pow(sunAmt,2.);
     base+=vec3(.066,.41,.68)*pow(sunAmt,13.)+vec3(.54,1.,1.)*pow(sunAmt,125.);
     if(d.z>0.){
-        vec2 g=p*16.+vec2(.3,-.45)*t+(sailing?eye.xy*.095:vec2(0.));
+        vec2 g=p*16.+vec2(.3,-.45)*t+eye.xy*.095;
         float f=fbm(g*.39);
         float w=1.-abs(2.*fbm(g+f*5.)-1.);
         base*=1.+smoothstep(.01,.6,d.z)*(.44*(w-.83)+1.9*pow(w,19.)*f);
     }
-    if(sailing){
+    {
         float depth=sat(-eye.z/46.);
         vec2 w=d.xy-.21*d.z+.075*vec2(sin(.016*t),cos(t*.026));
         vec2 u=w/max(.01,length(w));
@@ -43,8 +43,8 @@ vec3 depths(vec3 d){
         base+=vec3(.07,.66,.71)*sq(sat(d.z))*(1.-depth*.86);
         base=mix(base,base*vec3(.5,.43,.71)+vec3(.001,.004,.035),depth);
     }
-    float flash=liveView?0.:smoothstep(9.27,9.999,t);
-    return base*(.56+smoothstep(3.,10.,stageTime)*.46)+flash*flash*vec3(.42,1.25,1.6);
+    float flash=0.;
+    return base*(.56+1.*.46)+flash*flash*vec3(.42,1.25,1.6);
 }
 vec3 firmament(vec3 d,float offset){
     vec3 c=cam();
@@ -69,32 +69,40 @@ vec3 firmament(vec3 d,float offset){
     float rays=noise(vec2(a*214.+.3*t,p.y*2.))*.39+noise(vec2(a*55.+.7*t,p.y))*.61;
     float aur=exp(-abs(curtain)*(curtain>0.?8.:102.))*(.26+.95*rays)*smoothstep(.16,.79,abs(a));
     col+=mix(vec3(.012,.57,.43),vec3(.27,.063,.36),sat(8.*curtain))*aur*(.48+blaze());
+    // Integrate folded curtains at multiple world-space heights.
+    if(d.z>.026){
+      vec3 volume=vec3(0.);
+      for(int j=0;j<9;j++){
+        float h0=84.+float(j)*5.2;
+        vec2 q=(c.xy+d.xy*max(3.,h0-c.z)/d.z)*.006;
+        float curl=noise(q*.75+vec2(.04*t,.013*t));
+        float fold=abs(noise(q*.47+curl*.54)-.5);
+        float strand=noise(q*14.+.12*t);
+        volume+=mix(vec3(.006,.77,.55),vec3(.51,.13,.83),float(j)/8.)
+          *exp(-fold*23.)*(.016+.16*strand*strand)*sin((float(j)+.5)*PI/9.);
+      }
+      col+=volume*smoothstep(.026,.14,d.z);
+    }
     float star=stars(p*140.,.063,.014)+stars(p*317.,.125,.022)*.69+stars(p*682.,.14,.052)*.39;
     col+=star*mix(vec3(.54,.78,1.),vec3(1.,.76,.5),galaxy)*smoothstep(.024,.2,d.z)*(.4+1.2*mist);
     // Eclipse on the plane of the brass instrument
     float hit=(sun.y-c.y)/(abs(d.y)>.00001?d.y:.00001);
-    vec2 disk=(c.xz-sun.xz+d.xz*hit)/(sailing?26.8:7.2);
+    vec2 disk=(c.xz-sun.xz+d.xz*hit)/(.49*uAstrolabePos.w);
     float r=min(65.,length(disk));
     float theta=atan(disk.y,disk.x);
     float u=abs(r-1.);
     float hot=blaze();
-    float sc=sat(dot(d,normalize(sun-c)));
-    if(!sailing||(r<5.&&hit>.02)){
+    float sc=sat(dot(d,normalize(sun-c+.0001)));
+    if(r<5.&&hit>.02){
     float stream=fbm(vec2(theta*9.-.13*t,u*2.5-.62*t));
     float lace=noise(vec2(theta*80.+stream*2.,u*9.-t));
     float corona=(.13+.52*stream+.87*sq(lace))*(.69+hot*.87);
     vec3 amber=mix(vec3(1.,.25,.074),vec3(1.,.62,.26),stream);
     if(hit<0.){r=40.;u=39.;disk=vec2(38.);sc=0.;}
-    if(liveView&&r<1.024&&hit>.02){
-        vec4 projected=project(c+d*hit);
-        gl_FragDepth=.5+.5*projected.z/projected.w;
-    }
-    col+=vec3(.75,.186,.051)*pow(sc,34.)*(.49+hot*.63)*(.075+.69*galaxy);
+
+    col+=vec3(.75,.186,.051)*pow(sc,34.)*(.49+hot*.63)*(.075+.69*galaxy)*(1.-smoothstep(3.,5.,r));
     col+=amber*corona*(.36*exp(-u*3.8)+3.2*exp(-u*14.)+7.*exp(-u*72.));
     float flame=fbm(vec2(theta*28.,r*33.-t*2.));
-    vec3 ball=vec3(.003,.006,.019)+vec3(.012,.018,.047)*f3(vec3(disk*3.1,t*.033))+
-              amber*(.048*pow(r,3.)+.8*exp(-u*38.));
-    col=mix(col,ball,1.-smoothstep(.991,1.,r));
     col+=vec3(1.,.72,.35)*(6.+6.*hot)*exp(-abs(u-.018*flame)*140.);
     vec2 bead=disk-vec2(cos(.87+.035*t),sin(.87+.035*t));
     col+=vec3(1.,.73,.42)*(.003+.015*hot)/(.0007+dot(bead,bead))*(.6+hot);
@@ -104,13 +112,13 @@ vec3 firmament(vec3 d,float offset){
     float cloud=smoothstep(.46,.78,l)*exp(-sq((p.y-.075)/.105));
     col=mix(col,vec3(.047,.10,.19)+vec3(1.,.51,.28)*pow(sc,14.)*level,cloud*.45);
     // Bolides streak past the instrument as the eclipse reaches totality.
-    if(t>17.5||liveView){
+    {
         vec2 q0=rot(-.46)*p;
-        for(int j=0;j<18;j++){
-            if(sailing&&j>=6)break;
+        for(int j=0;j<6;j++){
+
             vec3 rnd=dice(float(j)+211.);
             float birth=17.95+5.4*rnd.x;
-            float age=liveView?mod(t-birth,9.):t-birth;
+            float age=mod(t-birth,9.);
             if(age<0.||age>2.5) continue;
             vec2 from=vec2((rnd.y-.5)*2.5,.13+.355*rnd.z);
             vec2 ss=q0-from+vec2(age*(.31+.23*rnd.z),0.);
@@ -119,30 +127,23 @@ vec3 firmament(vec3 d,float offset){
             v+=2.8*exp(-length(ss)*222.);
             col+=mix(vec3(1.,.54,.195),vec3(.25,.65,1.),rnd.y)*alpha*v*1.25;
         }
-        float wave=pow(sat(1.-abs(r-1.-(sailing?beaconFX.w:liveView?echoPoint.w:t-21.81)*2.7)*6.),3.);
-        col+=vec3(1.,.54,.19)*wave*exp(-.74*abs(r-1.))*.48*(liveView?1.:smoothstep(21.81,22.,t));
+        float wave=pow(sat(1.-abs(r-1.-uBurst.w*2.7)*6.),3.);
+        col+=vec3(1.,.54,.19)*wave*exp(-.74*abs(r-1.))*.48*1.;
     }
     return col;
 }
 vec3 heavens(vec3 d){
     vec3 c=firmament(d,0.);
     // Both sides of the equirectangular seam share one field of stars.
-    if(sailing&&d.y<0.&&d.x<0.&&-d.x<-.39*d.y){
+    if(d.y<0.&&d.x<0.&&-d.x<-.39*d.y){
         c=mix(c,firmament(d,TAU),smoothstep(-.38,.0,d.x/max(.01,-d.y)));
     }
     return c;
 }
 void main(){
-    gl_FragDepth=1.;
-    vec3 d=ray(uv);
-    if(sailing&&!abyss&&mirror>0.&&eye.z>1.4&&d.z<-.001&&eye.z/(-d.z)<310.){
-        result=vec4(.019,.066,.14,1.);return;
-    }
-    vec3 col=abyss?depths(d):heavens(d);
-    if(sailing&&mirror>0.&&abs(eye.z)<1.4){
-        float s=smoothstep(-1.4,1.4,eye.z);
-        col=mix(depths(d),heavens(d),s);
-        col+=vec3(.08,.28,.32)*(1.-abs(2.*s-1.));
-    }
-    result=vec4(col,1.);
+ vec3 d=ray(uv);
+ float wet=uClip<0.?1.:uClip>0.?0.:uRealm.x;
+ vec3 col=wet>=1.?depths(d):heavens(d);
+ if(wet>0.&&wet<1.)col=mix(col,depths(d),wet);
+ result=vec4(col,1.);
 }

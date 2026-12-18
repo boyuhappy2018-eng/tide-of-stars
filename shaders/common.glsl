@@ -1,33 +1,22 @@
-uniform vec4 camera[4];
-uniform vec2 res;
-uniform float mirror;
+layout(std140) uniform FrameUBO {
+ mat4 uView,uProj,uViewProj,uInvViewProj;
+ vec4 uCamPos,uTime,uResolution,uRealm,uAstrolabePos,uAstrolabeRot,uTile;
+};
+layout(std140) uniform PlayerUBO {
+ vec4 uWhalePos,uWhaleQuat,uWhaleMotion,uSonar,uBreach,uFeedback;
+};
+layout(std140) uniform WorldUBO {
+ vec4 uCalfA,uCalfB;
+ vec4 uLimits,uBurst,uFocus,uAwake,uVelocity,uMood;
+};
 uniform sampler2D noiseMap;
-uniform sampler2D imageMap;
-#define eye camera[0].xyz
-#define focal camera[0].w
-#define look camera[1].xyz
-#define roll camera[1].w
-#define origin camera[2].xyz
-#define pitch camera[2].w
-#define bank camera[3].x
-#define yaw camera[3].y
-#define chapter camera[3].z
-// Film clock and autonomous simulation clock share a single set of shaders.
-uniform vec4 tide;
-uniform vec4 echoPoint;
-uniform vec4 ripple;
-#define stageTime camera[3].w
-#define t (stageTime+tide.x)
-#define liveView (tide.w>0.5)
-#define abyss (chapter<1.5)
-// Flight-only parameters. The offline renderer leaves helm.x at zero.
-uniform vec4 helm;       // enabled, boost, swim phase, camera height in water
-uniform vec4 eventFX;    // gate flash, velocity, first person, final celebration
-uniform vec4 hitWater;   // x, y, heading, seconds since crossing
-uniform vec4 beaconFX;
-uniform vec4 callFX;
-#define sailing (helm.x>0.5)
-#define sun (sailing ? vec3(eye.xy+vec2(0.,237.),67.) : vec3(0,40,10.5))
+uniform float mirror;
+uniform float uClip;
+#define eye (uCamPos.xyz)
+#define res (uResolution.xy)
+#define sun (uAstrolabePos.xyz)
+#define t (uTime.x)
+#define origin (uWhalePos.xyz)
 vec3 cycleSpace(vec3 anchor,vec3 rangeBox){
     return mod(anchor-eye+.5*rangeBox,rangeBox)-.5*rangeBox+eye;
 }
@@ -66,36 +55,48 @@ float f3(vec3 p){
     for(int j=0;j<5;j++){z+=w*field(p);p=p.yzx*2.035+1.23;w*=.51;}
     return z;
 }
-mat3 basis(){
-    vec3 f=normalize(look-eye),r=normalize(cross(f,vec3(0,0,1))),u=cross(r,f);
-    return mat3(cos(roll)*r+sin(roll)*u,cos(roll)*u-sin(roll)*r,f);
-}
-vec3 ray(vec2 uv){
-    return normalize(basis()*vec3((uv*2.-1.)*vec2(1.,res.y/res.x)*focal,1.))*vec3(1,1,mirror);
-}
-vec4 project(vec3 p){
-    p.z*=mirror;
-    vec3 v=(p-eye)*basis();
-    return vec4(v.xy/focal*vec2(1.,res.x/res.y),v.z*1.00009-.04,v.z);
-}
-vec3 whaleRot(vec3 u){
-    u.yz=rot(bank)*u.yz;u.xz=rot(pitch)*u.xz;u.xy=rot(yaw)*u.xy;
-    return u;
-}
+vec3 qRotate(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 vec3 cam(){return eye*vec3(1,1,mirror);}
-float glint(float a){return pow(sat(a),6.);}
-float contact(vec3 here){
-    if(sailing){
-        float u=length(here-callFX.xyz)-32.*callFX.w;
-        return exp(-.086*u*u)*(1.-smoothstep(.76,2.45,callFX.w));
-    }
-    if(!liveView||echoPoint.w>3.6)return 0.;
-    float r=distance(here,echoPoint.xyz);
-    float d=r-echoPoint.w*7.5;
-    return exp(-d*d*.56)*(1.-smoothstep(.6,3.6,echoPoint.w));
+vec4 project(vec3 p){p.z*=mirror;return uViewProj*vec4(p,1.);}
+vec3 ray(vec2 uv){
+ vec2 xy=(2.*uv-1.+uTile.zw)/vec2(uProj[0][0],uProj[1][1]);
+ return normalize(vec3(xy,-1.)*mat3(uView))*vec3(1,1,mirror);
 }
-float blaze(){
-    if(sailing)return .18+.09*sin(t*.73)+.4*eventFX.x+.68*eventFX.w;
-    if(liveView)return .24+.16*sin(t*.63)+.64*exp(-max(.0,echoPoint.w)*1.94);
-    return .55*smoothstep(9.83,10.,t)*(1.-smoothstep(10.,10.82,t)) + .95*smoothstep(20.2,22.02,t)*(1.-.80*smoothstep(22.02,24.1,t));
+// Same Gerstner displacement in the water mesh and the object clip equation.
+void swell(inout vec3 offset,vec2 p,vec2 dir,float waveLength,float amplitude,float speed){
+ float k=TAU/waveLength,phase=k*dot(dir,p)-speed*t;
+ offset+=amplitude*vec3(.44*dir*cos(phase),sin(phase));
 }
+vec3 gerstner(vec2 p){
+ vec3 o=vec3(0.);
+ swell(o,p,vec2(.8,.6),22.,.29,1.62);
+ swell(o,p,vec2(-.6,.8),13.,.176,2.18);
+ swell(o,p,vec2(.28,-.96),6.8,.091,2.9);
+ swell(o,p,vec2(-.96,-.28),3.45,.052,3.74);
+ swell(o,p,vec2(.6,.8),1.75,.025,5.73);
+ return o;
+}
+float surfaceAt(vec2 p){return gerstner(p-gerstner(p).xy).z;}
+bool clipped(vec3 p){
+ return uClip!=0.&&uClip*(p.z-(abs(p.z)<.82?surfaceAt(p.xy):0.))<-.036;
+}
+float caustic(vec3 p){
+ if(p.z>.7)return 0.;
+ vec2 q=(p.xy-p.z*vec2(.23,.38))*.31;
+ q+=vec2(sin(q.y+.37*t),cos(q.x-.64*t))*.57;
+ float a=noise(q+vec2(.25,-.14)*t),b=noise(rot(.89)*q*1.4+.24*t);
+ float line=pow(sat(1.-abs(a+b-1.)),18.);
+ return line*(.24+.62*b)*exp(.024*min(0.,p.z));
+}
+float scatterSSS(vec3 n,vec3 v,vec3 l,float thickness){
+ float wrap=sat(.42-.58*dot(n,l));
+ float back=pow(sat(dot(v,-normalize(l+n*.23))),3.);
+ return exp(-2.85*thickness)*wrap*(.38+2.62*back);
+}
+float contact(vec3 p){
+ if(uSonar.w<=0.)return 0.;
+ float d=length(p-uSonar.xyz);
+ return exp(-sq((d-uSonar.w)*.76))*(1.-smoothstep(.79,1.,uSonar.w/uLimits.z))*step(d,uLimits.z);
+}
+float blaze(){return .29+.075*sin(.51*t)+.54*uFeedback.x+.94*uFocus.z;}
+float viewZ(float z){return uLimits.x*uLimits.y/(uLimits.y-z*(uLimits.y-uLimits.x));}

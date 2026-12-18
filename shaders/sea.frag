@@ -1,4 +1,4 @@
-in vec2 uv;
+in vec3 waterPoint,waveNormal;
 out vec4 result;
 vec2 waves(vec2 p,float dist){
     vec2 n=vec2(0);
@@ -15,46 +15,57 @@ vec2 waves(vec2 p,float dist){
     }
     return n;
 }
+uniform sampler2D reflectionMap,throughMap,throughDepth;
 void main(){
-    vec3 d=ray(uv);
-    if(d.z>=-.0001)discard;
-    float dis=-eye.z/d.z;
-    vec3 pos=eye+dis*d;
-    vec4 clip=project(pos);gl_FragDepth=clip.z/clip.w*.5+.5;
-    float r=length(pos.xy-(sailing?hitWater.xy:vec2(-3.7,0)));
-    float age=sailing?hitWater.w:stageTime-10.;
-    float crest=r-age*(sailing?6.2:1.48);
-    float foam=exp(-sq(crest*.43))*exp(-.25*age);
-    vec2 n=waves(pos.xy,dis);
-    if(liveView&&ripple.w<5.&&!sailing){
-        float f=length(pos.xy-ripple.xy)-ripple.w*5.;
-        float wave=sin(f*7.)*exp(-abs(f)*.77)*(1.-smoothstep(1.,5.,ripple.w));
-        n+=.57*wave*normalize(pos.xy-ripple.xy+.00001);foam+=.85*abs(wave);
-    }
-    n+=foam*sin(8.*r-10.*age)*normalize(pos.xy-(sailing?hitWater.xy:vec2(-3.7,0))+.0001)*.63;
-    float e=1.-exp(-dis*.036);
-    vec2 dUV=vec2(.051,.235)*n*(1.3-.95*e);
-    vec3 reflection=textureLod(imageMap,uv+dUV,1.05+e*.82+.5*abs(n.y)).rgb;
-    vec3 norm=normalize(vec3(n*.28,1.));
-    float fres=pow(1.-sat(-dot(d,norm)),4.);
-    vec3 v=reflect(d,norm);
-    vec3 L=normalize(sun-pos);
-    float spec=pow(sat(dot(v,L)),275.);
-    vec3 c=mix(vec3(.002,.021,.044)+vec3(.011,.084,.102)*sq(n.x+.5),reflection,.32+.52*fres);
-    c+=vec3(1.,.56,.21)*spec*(.21+blaze());
-    float tip=noise(pos.xy*3.+n);
-    c+=vec3(.16,.61,.69)*foam*pow(tip,2.)*(.36+abs(n.x));
-    c+=vec3(.035,.11,.15)*sq(n.y)*tip;
-    if(sailing){
-        vec2 fwd=vec2(cos(yaw),sin(yaw));
-        vec2 from=pos.xy-origin.xy;
-        float back=-dot(fwd,from),offset=abs(dot(from,vec2(fwd.y,-fwd.x)));
-        float wake=exp(-abs(offset-1.4-.27*back))*exp(-sq(origin.z*.33))*smoothstep(-2.,3.,back)*(1.-smoothstep(3.,25.,back));
-        c+=ice*(.15+.61*tip)*wake;
-        c+=vec3(.011,.059,.091)*pow(tip,3.)*exp(-dis*.037);
-        c=mix(c,vec3(.044,.147,.194),.36*smoothstep(120.,310.,dis));
-        c=mix(c,vec3(.14,.134,.178),smoothstep(310.,1900.,dis));
-    }
-    if(sailing)c=mix(vec3(.02,.19,.25),c,smoothstep(0.,1.24,eye.z));
-    result=vec4(c,1.);
+ vec3 p=waterPoint,d=normalize(p-eye);
+ bool below=eye.z<surfaceAt(eye.xy);
+ vec4 hit=project(p);
+ vec2 uv=.5+.5*hit.xy/hit.w;
+ float dis=length(p-eye);
+ vec3 face=normalize(waveNormal);
+ if(face.z<0.)face=-face;
+ vec2 delta=p.xy-uBreach.xy;
+ float r=length(delta),age=uBreach.w;
+ float crest=r-age*5.2;
+ float foam=exp(-sq(crest*.51)-.42*age);
+ vec2 n=waves(p.xy,dis)+foam*sin(8.*r-10.*age)*normalize(delta+.0001)*.63;
+ vec3 N=normalize(face+vec3(n*.15,0.));
+ vec2 ripple=(n+face.xy*1.8)*vec2(.028,.091)*(.27+.73*exp(-dis*.025))*uTile.xy;
+ vec2 sampleUV=uv+ripple*.38;
+ float depth=viewZ(texture(throughDepth,sampleUV).x);
+ float thickness=max(0.,depth-hit.w);
+ vec3 c;
+ if(!below){
+   vec3 reflected=texture(reflectionMap,uv+ripple).rgb;
+   vec3 transmit=texture(throughMap,mix(uv,sampleUV,smoothstep(0.,1.4,thickness))).rgb;
+   float fres=pow(1.-sat(-dot(d,N)),4.);
+   float glint=pow(sat(dot(reflect(d,N),normalize(sun-p))),310.);
+   vec3 water=vec3(.002,.021,.043)+vec3(.008,.065,.116)*sq(n.x+.5);
+   transmit=mix(water,transmit*vec3(.63,.91,.93),exp(-vec3(.29,.15,.115)*thickness));
+   c=mix(transmit,reflected,mix(.16,.38,smoothstep(0.,4.,thickness))+.47*fres);
+   c+=gold*glint*(.16+blaze())+vec3(.031,.114,.135)*sq(n.y);
+   c=mix(c,vec3(.089,.119,.157),.72*smoothstep(195.,1300.,dis));
+ }else{
+   // Air is visible only through the cone whose sine is 1 / 1.333.
+   float cosine=dot(d,N),window=smoothstep(.633,.688,cosine);
+   vec3 outgoing=refract(d,-N,1.333);
+   vec4 sky=project(eye+outgoing*140.);
+   vec2 skyUV=.5+.5*sky.xy/max(.001,sky.w);
+   float edge=min(.5-abs(skyUV.x-.5),.5-abs(skyUV.y-.5));
+   vec3 transmitted=texture(throughMap,clamp(skyUV,.001,.999)).rgb;
+   vec3 light=mix(vec3(.09,.56,.76),transmitted,smoothstep(0.,.075,edge));
+   vec3 reflected=texture(reflectionMap,uv+ripple).rgb;
+   c=mix(reflected*.63+vec3(.003,.036,.072),light*vec3(.48,.86,1.)+vec3(.04,.31,.43),window);
+   c+=ice*(.15+.29*window)*pow(1.-abs(2.*noise(p.xy*.72+.34*t+n)-1.),6.);
+   c+=ice*exp(-sq((cosine-.67)*54.))*.83;
+   c=mix(c,vec3(.003,.048,.124),1.-exp(-.014*dis));
+ }
+ float tip=noise(p.xy*3.+n);
+ vec2 fwd=normalize(qRotate(uWhaleQuat,vec3(1.,0.,0.)).xy+.00001);
+ vec2 offset=p.xy-origin.xy;
+ float back=-dot(fwd,offset),flank=abs(dot(offset,vec2(fwd.y,-fwd.x)));
+ float wake=exp(-abs(flank-1.4-.29*back))*(exp(-sq(origin.z*.41))+.72*uFeedback.y)*smoothstep(-2.,3.,back)*(1.-smoothstep(4.,35.,back));
+ c+=ice*(.12+.98*tip)*(wake+foam+contact(p));
+ c=mix(vec3(.054,.237,.32),c,smoothstep(.015,.79,abs(eye.z-surfaceAt(eye.xy))));
+ result=vec4(c,1.);
 }

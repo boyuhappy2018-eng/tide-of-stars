@@ -1,15 +1,15 @@
 // Pulsating bells and trailing tentacles. Anchors advance in the current.
-out vec3 radiance;
+layout(location=0) in vec4 bell;
+layout(location=1) in float bloom;
+out vec3 world,radiance;
 out vec2 param;
 flat out int fin;
 void main(){
     float id=float(gl_InstanceID/26);
     int strip=gl_InstanceID%26;
-    vec3 seed=dice(id+10630.);
-    float phase=t*(.83+.61*seed.r)+id*4.7;
-    vec2 drift=vec2(2.*sin(phase*.56),3.*cos(phase*.38));
-    vec3 center=cycleSpace(vec3(seed.xy*148.+drift,0.),vec3(148.,148.,212.));
-    center.z=-4.-54.*seed.z+sin(phase)*1.5;
+    vec3 seed=vec3(bell.w,fract(bell.w*53.),fract(bell.w*73.));
+    float phase=t*(.83+.61*seed.r)+seed.y*TAU;
+    vec3 center=bell.xyz;
     float size=(.72+1.48*seed.y)*(.91+.1*sin(phase));
     float u=float(gl_VertexID/2)/36.,v=float(gl_VertexID%2);
     vec3 local;
@@ -28,7 +28,7 @@ void main(){
         float h=u*(2.7+1.38*sin(a*3.))+.14;
         local=vec3(k*cos(a),k*sin(a),-h);
         local.xy+=vec2(.44*sin(a+phase-u*7.),.57*cos(phase-u*5.))*u+vec2(-.43*u*u,0.);
-        local+=basis()[0]*w*(v-.5)*(1.-.87*u);
+        local+=vec3(1.,0.,0.)*mat3(uView)*w*(v-.5)*(1.-.87*u);
         param=vec2(v,u);
         b=.61*(1.-u)*(.76+.34*cos(u*12.-phase));
     }
@@ -36,6 +36,7 @@ void main(){
     float d=length(center-eye);
     float fade=smoothstep(3.,10.,d)*(1.-smoothstep(35.,73.,d));
     vec3 color=mix(vec3(.068,.77,1.),vec3(1.,.21,.46),smoothstep(.26,.82,seed.r));
-    radiance=color*b*fade*(.77+.23*sin(phase)+.84*contact(p));
+    world=p;
+    radiance=mix(color,vec3(1.,.14,.45)+gold*1.8,bloom)*b*(1.+bloom*4.)*fade*(.77+.23*sin(phase)+.84*contact(p));
     gl_Position=project(p);
 }
